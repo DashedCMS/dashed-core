@@ -156,7 +156,12 @@ class UploadAbuseMonitor
             __('IP-adres') => $ip,
             __('Account') => $user instanceof User ? '#' . $user->getKey() . ' ' . $user->email . ' (' . __('aangemaakt') . ' ' . optional($user->created_at)->format('d-m-Y H:i') . ')' : __('niet ingelogd'),
             __('Geweigerde uploads') => __(':aantal in de laatste :minuten minuten', ['aantal' => $count, 'minuten' => static::windowMinutes()]),
-            __('Actie') => $locked ? __('Account geblokkeerd en uitgelogd (willekeurig wachtwoord, sessies en tokens ingetrokken)') : __('Alleen geweigerd'),
+            __('Actie') => match (true) {
+                $locked => __('Account geblokkeerd en uitgelogd (willekeurig wachtwoord, sessies en tokens ingetrokken)'),
+                // In modus "log" laat UploadGate een upload naar een niet-aangemeld onderdeel door.
+                $reason === self::REASON_UNREGISTERED_COMPONENT && ! UploadPolicy::enforcing() => __('Alleen gelogd, upload doorgelaten (modus log)'),
+                default => __('Alleen geweigerd'),
+            },
             __('Pagina') => mb_substr((string) request()->header('referer'), 0, 200),
             __('Tijd') => now()->format('d-m-Y H:i:s'),
         ];

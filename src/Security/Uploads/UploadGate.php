@@ -68,14 +68,50 @@ class UploadGate
             'url' => mb_substr((string) request()->header('referer'), 0, 200),
         ]);
 
-        UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_UNREGISTERED_COMPONENT, [
+        UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_UNREGISTERED_COMPONENT, array_filter([
             'component' => $component::class,
             'property' => mb_substr($property, 0, 100),
-        ]);
+            // Bij een geweigerde upload komt het bestand nooit op de server; naam, grootte en type wel, zodat je
+            // in de melding ziet of het een klantfoto was of iets verdachts.
+            'bestanden' => $method === '_startUpload' ? static::fileSummary($params[1] ?? null) : null,
+        ]));
 
         if (UploadPolicy::enforcing()) {
             abort(403, __('Uploaden is hier niet toegestaan.'));
         }
+    }
+
+    /**
+     * "IMG_2041.jpg (3,1 MB, image/jpeg)" per bestand uit Livewire's fileInfo van `_startUpload`, hoogstens vijf.
+     * Alles is door de bezoeker aangeleverd: alleen gebruikt als tekst, ingekort en zonder stuurtekens.
+     */
+    public static function fileSummary(mixed $fileInfo): ?string
+    {
+        if (! is_array($fileInfo) || $fileInfo === []) {
+            return null;
+        }
+
+        $clean = fn (mixed $value, int $max): string => mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', is_scalar($value) ? (string) $value : '')), 0, $max);
+
+        $lines = [];
+        foreach (array_slice(array_values($fileInfo), 0, 5) as $file) {
+            if (! is_array($file)) {
+                continue;
+            }
+
+            $name = $clean($file['name'] ?? '', 80) ?: '?';
+            $size = is_numeric($file['size'] ?? null) ? number_format(((float) $file['size']) / 1048576, 1, ',', '.') . ' MB' : '? MB';
+            $type = $clean($file['type'] ?? '', 60) ?: '?';
+            $lines[] = $name . ' (' . $size . ', ' . $type . ')';
+        }
+
+        if ($lines === []) {
+            return null;
+        }
+
+        $extra = count($fileInfo) - count($lines);
+
+        return implode('; ', $lines) . ($extra > 0 ? ' +' . $extra : '');
     }
 
     public static function allows(object $component, string $property): bool

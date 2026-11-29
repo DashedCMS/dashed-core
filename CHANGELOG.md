@@ -2,6 +2,10 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.131.0 - 2026-11-29
+
+- Uploadmelding: bij een geweigerde gastupload naar een niet-aangemeld onderdeel staan nu naam, grootte en type van de bestanden in de melding (`UploadGate::fileSummary()`, uit Livewire's fileInfo van `_startUpload`; ingekort, zonder stuurtekens, hoogstens vijf). Het bestand zelf komt bij zo'n weigering nooit op de server. "Actie" zegt in modus log nu "Alleen gelogd, upload doorgelaten" in plaats van "Alleen geweigerd".
+
 ## v4.130.2 - 2026-11-29
 
 ### Fixed
