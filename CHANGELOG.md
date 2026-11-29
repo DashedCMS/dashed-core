@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.130.2 - 2026-11-29
+
+### Fixed
+- Gastuploads met de extensie `.bin`, of met inhoud die finfo niet herkent (`application/octet-stream`), worden altijd geweigerd, in elke modus. Vroeger kwam een onbekend bestand met een toegestane naam (bv. `fake.png`) door via de terugval voor heic/avif; die terugval geldt nu alleen nog voor heic, heif en avif. Telt mee in de uploadaanval-detectie. Livewire's eigen opslagnaam (`...-.bin`) wordt niet geraakt.
+
 ## v4.130.1 - 2026-11-29
 
 ### Fixed

@@ -18,6 +18,9 @@ class GuestUploadRule
 {
     public const RULE = 'dashed_guest_upload';
 
+    /** Formaten die finfo niet altijd herkent; die mogen op naam door als de inhoud onbekend is. */
+    public const UNSNIFFABLE_EXTENSIONS = ['heic', 'heif', 'avif'];
+
     public static function register(): void
     {
         Validator::extend(static::RULE, function (string $attribute, mixed $value, array $parameters, ValidatorContract $validator): bool {
@@ -64,13 +67,22 @@ class GuestUploadRule
             return __('Dit bestandstype is niet toegestaan.');
         }
 
+        // .bin of inhoud die finfo niet herkent: nooit, in elke modus. Alleen
+        // heic/heif/avif mogen op naam door, omdat finfo die niet altijd kent.
+        // Een als .png vermomd onbekend bestand kwam hier vroeger doorheen.
+        $unknownContent = in_array($guessedExtension, ['', 'bin'], true) || $mimeType === 'application/octet-stream';
+        if ($clientExtension === 'bin' || ($unknownContent && ! in_array($clientExtension, static::UNSNIFFABLE_EXTENSIONS, true))) {
+            UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_BLOCKED_TYPE, $context);
+
+            return __('Dit bestandstype is niet toegestaan.');
+        }
+
         $allowed = UploadPolicy::guestMimes();
         $guessedForList = $guessedExtension === 'jpeg' ? 'jpg' : $guessedExtension;
         $inList = $allowed === []
             || in_array($guessedExtension, $allowed, true)
             || in_array($guessedForList, $allowed, true)
-            // finfo kent heic/avif niet altijd; dan telt de naam, mits de inhoud geen ander bekend type is.
-            || (in_array($clientExtension, $allowed, true) && in_array($guessedExtension, ['', 'bin'], true));
+            || (in_array($clientExtension, $allowed, true) && $unknownContent);
 
         if ($inList) {
             return null;
