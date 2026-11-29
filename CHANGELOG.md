@@ -2,6 +2,12 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.130.1 - 2026-11-29
+
+### Fixed
+- `LockUserAction` (ook `dashed:lock-user`, de "dit was ik niet"-link en de automatische blokkade bij een uploadaanval) liep stuk op een installatie zonder tabel `personal_access_tokens`, nadat het wachtwoord al was gereset. API-sleutels worden nu alleen ingetrokken als die tabel bestaat.
+- PHP 8.4-deprecations in `CMSManager::class()` en `CMSManager::isCMSRoute()` (impliciet nullable parameter).
+
 ## v4.130.0 - 2026-11-29
 
 ### Added

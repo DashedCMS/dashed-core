@@ -334,7 +334,7 @@ class CMSManager
         return $this;
     }
 
-    public function class(string $name, string|array $value = null): self|array|string
+    public function class(string $name, string|array|null $value = null): self|array|string
     {
         if (! $value) {
             return static::$builders[$name] ?? [];
@@ -476,7 +476,7 @@ class CMSManager
         ];
     }
 
-    public function isCMSRoute(string $panelId = null): bool
+    public function isCMSRoute(?string $panelId = null): bool
     {
         $name = Route::currentRouteName();
 

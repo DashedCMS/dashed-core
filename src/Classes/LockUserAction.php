@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 use Dashed\DashedCore\Models\User;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Zet een account per direct buiten werking: willekeurig wachtwoord van 64
@@ -39,7 +40,12 @@ class LockUserAction
         // Een nieuw wachtwoord breekt sessies af, maar geen API-sleutels: die
         // blijven geldig tot ze weg zijn. Dus weg ermee, van de app en van
         // de afnemers-API tegelijk.
-        $user->tokens()->delete();
+        // Niet elke installatie heeft Sanctum gemigreerd (rechargehamster had
+        // op 29-11-2026 geen personal_access_tokens): dan zijn er ook geen
+        // sleutels, en mag de vergrendeling daar niet op stuklopen.
+        if (method_exists($user, 'tokens') && Schema::hasTable($user->tokens()->getRelated()->getTable())) {
+            $user->tokens()->delete();
+        }
 
         rescue(fn () => activity()
             ->performedOn($user)
