@@ -23,6 +23,7 @@ use Dashed\DashedCore\Classes\SecurityAlerts;
 use Dashed\DashedCore\Classes\CmsPasswordReset;
 use Dashed\DashedCore\Classes\CmsSessionLimits;
 use Dashed\DashedCore\Traits\HasSettingsPermission;
+use Dashed\DashedCore\Security\Uploads\UploadAbuseMonitor;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 
 class SecuritySettingsPage extends Page implements HasSchemas
@@ -69,6 +70,11 @@ class SecuritySettingsPage extends Page implements HasSchemas
 
         $fill += [
             'cms_admin_password_reset_enabled' => CmsPasswordReset::adminResetEnabled(),
+            UploadAbuseMonitor::SETTING_ENABLED => UploadAbuseMonitor::enabled(),
+            UploadAbuseMonitor::SETTING_THRESHOLD => UploadAbuseMonitor::threshold(),
+            UploadAbuseMonitor::SETTING_WINDOW_MINUTES => UploadAbuseMonitor::windowMinutes(),
+            UploadAbuseMonitor::SETTING_LOCK_ON_SEVERE => UploadAbuseMonitor::lockOnSevere(),
+            UploadAbuseMonitor::SETTING_LOCK_ON_THRESHOLD => UploadAbuseMonitor::lockOnThreshold(),
         ];
 
         foreach (array_keys(RateLimits::all()) as $name) {
@@ -154,6 +160,29 @@ class SecuritySettingsPage extends Page implements HasSchemas
                                 : __('Leeg: naar alle superadmins.'))
                             ->nestedRecursiveRules(['email']),
                     ], $this->alertTypeFields())),
+
+                Section::make(__('Uploadaanvallen'))
+                    ->description(__('Geweigerde uploads van bezoekers en klanten worden per IP-adres en per account geteld. Servercode (php e.d.) of een geknutselde upload-aanroep geeft meteen een melding; andere weigeringen vanaf de drempel. De melding is de soort "Uploadaanval" hierboven.'))
+                    ->schema([
+                        Toggle::make(UploadAbuseMonitor::SETTING_ENABLED)
+                            ->label(__('Uploadaanvallen detecteren')),
+                        TextInput::make(UploadAbuseMonitor::SETTING_THRESHOLD)
+                            ->label(__('Melding vanaf'))
+                            ->numeric()->integer()->minValue(1)
+                            ->suffix(__('geweigerde uploads'))
+                            ->helperText(__('Standaard :aantal.', ['aantal' => UploadAbuseMonitor::DEFAULT_THRESHOLD])),
+                        TextInput::make(UploadAbuseMonitor::SETTING_WINDOW_MINUTES)
+                            ->label(__('Binnen'))
+                            ->numeric()->integer()->minValue(1)
+                            ->suffix(__('minuten'))
+                            ->helperText(__('Standaard :aantal.', ['aantal' => UploadAbuseMonitor::DEFAULT_WINDOW_MINUTES])),
+                        Toggle::make(UploadAbuseMonitor::SETTING_LOCK_ON_SEVERE)
+                            ->label(__('Account blokkeren bij servercode of een geknutselde aanroep'))
+                            ->helperText(__('Willekeurig wachtwoord, sessies en API-sleutels ingetrokken, uitgelogd. Beheerders vallen hier nooit onder. Standaard aan.')),
+                        Toggle::make(UploadAbuseMonitor::SETTING_LOCK_ON_THRESHOLD)
+                            ->label(__('Account ook blokkeren bij het bereiken van de drempel'))
+                            ->helperText(__('Ook een klant die drie keer een verkeerd bestandstype kiest wordt dan geblokkeerd. Standaard uit.')),
+                    ]),
 
                 Section::make(__('Wachtwoord-reset voor beheerders'))
                     ->description(__('Wie bij de mailbox van een beheerder kan, kan met een reset per mail het account overnemen. Staat dit uit, dan krijgt een beheerder geen resetlink meer; een collega-superadmin zet dan een nieuw wachtwoord, of dashed:set-password op de server. Elk reset-verzoek op een beheerdersaccount geeft sowieso een beveiligingsmelding.'))
@@ -247,6 +276,11 @@ class SecuritySettingsPage extends Page implements HasSchemas
             }
         }
         Customsetting::set(CmsPasswordReset::SETTING_ADMIN_RESET_ENABLED, (bool) ($state['cms_admin_password_reset_enabled'] ?? true), $siteId);
+        Customsetting::set(UploadAbuseMonitor::SETTING_ENABLED, (bool) ($state[UploadAbuseMonitor::SETTING_ENABLED] ?? true), $siteId);
+        Customsetting::set(UploadAbuseMonitor::SETTING_THRESHOLD, max(1, (int) ($state[UploadAbuseMonitor::SETTING_THRESHOLD] ?? UploadAbuseMonitor::DEFAULT_THRESHOLD)), $siteId);
+        Customsetting::set(UploadAbuseMonitor::SETTING_WINDOW_MINUTES, max(1, (int) ($state[UploadAbuseMonitor::SETTING_WINDOW_MINUTES] ?? UploadAbuseMonitor::DEFAULT_WINDOW_MINUTES)), $siteId);
+        Customsetting::set(UploadAbuseMonitor::SETTING_LOCK_ON_SEVERE, (bool) ($state[UploadAbuseMonitor::SETTING_LOCK_ON_SEVERE] ?? true), $siteId);
+        Customsetting::set(UploadAbuseMonitor::SETTING_LOCK_ON_THRESHOLD, (bool) ($state[UploadAbuseMonitor::SETTING_LOCK_ON_THRESHOLD] ?? false), $siteId);
         if (! SecurityAlerts::recipientsLockedByEnv()) {
             Customsetting::set(SecurityAlerts::SETTING_EMAILS, implode("\n", array_values(array_filter(array_map('trim', (array) ($state['security_alert_emails'] ?? []))))), $siteId);
         }

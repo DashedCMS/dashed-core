@@ -66,6 +66,9 @@ class SecurityAlerts
     /** Een bestand met servercode (PHP) gevonden in een uploadmap; zie SweepUploadsCommand. */
     public const TYPE_UPLOAD_THREAT = 'upload_threat';
 
+    /** Een bezoeker probeert herhaaldelijk of met servercode te uploaden; zie UploadAbuseMonitor. */
+    public const TYPE_UPLOAD_ATTACK = 'upload_attack';
+
     /**
      * De soorten meldingen, elk apart aan of uit te zetten en met eigen
      * ontvangers (Instellingen, Beveiliging). Sleutel => [label, uitleg].
@@ -82,6 +85,7 @@ class SecurityAlerts
             self::TYPE_PRICE_CHANGE => [__('Prijswijzigingen'), __('Een beheerder wijzigt een prijs, inkoopprijs of btw-tarief van een product; een drastische verlaging wordt apart genoemd.')],
             self::TYPE_IP_ALLOWLIST => [__('IP-lijst gewijzigd'), __('Elke wijziging van de IP-lijst, ook vanaf de commandoregel.')],
             self::TYPE_UPLOAD_THREAT => [__('Verdachte upload'), __('Een bestand met PHP-code in een uploadmap. Het bestand is al in quarantaine gezet. Gaat ook als de hoofdschakelaar uit staat, zodra er ontvangers in .env staan.')],
+            self::TYPE_UPLOAD_ATTACK => [__('Uploadaanval'), __('Een bezoeker probeert servercode te uploaden of raakt herhaaldelijk de uploadwachter. Drempel en automatisch blokkeren stel je in onder "Uploadaanvallen". Gaat ook als de hoofdschakelaar uit staat, zodra er ontvangers in .env staan.')],
         ];
     }
 

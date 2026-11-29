@@ -2,10 +2,15 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
-## v4.129.2 - 2026-11-29
+## v4.130.0 - 2026-11-29
+
+### Added
+- Uploadaanvallen detecteren (`Security\Uploads\UploadAbuseMonitor`): geweigerde uploads van bezoekers en klanten worden per IP en per account geteld. Servercode (php e.d.) of een geknutselde upload-aanroep geeft meteen een melding van de nieuwe soort "Uploadaanval" en blokkeert het account (`LockUserAction`, uitgelogd); andere weigeringen geven een melding vanaf 3 binnen 60 minuten. Drempel, venster en blokkeren zijn instelbaar onder Instellingen, Beveiliging, "Uploadaanvallen". Beheerders vallen er nooit onder.
+- Validatieregel `Rules\NotReservedEmailDomain`: weigert adressen op gereserveerde domeinen (example.com/.net/.org/.edu, *.test, *.invalid, *.localhost, *.local, ...). Staat op de frontend-registratie (`Login::register`). Vertaling: `reserved-email-domain` in groep `validation`.
 
 ### Fixed
-- `UploadGate` weigert `_startUpload`/`_finishUpload` met een niet-string propertynaam (array, object, getal) nu met een 403 en een logregel, in plaats van een 500 ("Array to string conversion") en een Flare-melding. Een aanvaller stuurde zo'n geknutselde aanroep.
+- Servercode-extensies (php, phtml, phar, cgi, asp, jsp, .htaccess, .user.ini, ...) staan nu altijd op de lijst van geweigerde gastuploads, ook als een project een eigen `guest_blocked_extensions` heeft. Een bestand met php-inhoud wordt ook zonder php-naam geweigerd.
+- `UploadGate` weigert `_startUpload`/`_finishUpload` met een niet-string propertynaam (array, object, getal) nu met een 403 in plaats van een 500 ("Array to string conversion") en een Flare-melding.
 
 ## v4.129.1 - 2026-11-26
 

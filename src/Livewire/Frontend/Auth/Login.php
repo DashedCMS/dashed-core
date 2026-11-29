@@ -4,6 +4,7 @@ namespace Dashed\DashedCore\Livewire\Frontend\Auth;
 
 use Livewire\Component;
 use Dashed\DashedCore\Models\User;
+use Dashed\DashedCore\Rules\NotReservedEmailDomain;
 use Illuminate\Support\Facades\Hash;
 use Dashed\DashedCore\Classes\RateLimits;
 use Illuminate\Validation\Rules\Password;
@@ -123,6 +124,7 @@ class Login extends Component
                     'required',
                     'email:rfc',
                     'max:255',
+                    new NotReservedEmailDomain(),
                 ],
                 'registerPassword' => [
                     Password::defaults(),

@@ -47,8 +47,20 @@ class GuestUploadRule
         $guessedExtension = strtolower((string) $file->guessExtension());
         $mimeType = strtolower((string) $file->getMimeType());
 
+        $context = [
+            'client_extension' => mb_substr($clientExtension, 0, 20),
+            'guessed_extension' => $guessedExtension,
+            'mime' => $mimeType,
+        ];
+        // Servercode ook herkennen aan de inhoud: finfo geeft text/x-php zonder extensie.
+        $serverCode = UploadPolicy::isServerCodeExtension($clientExtension)
+            || UploadPolicy::isServerCodeExtension($guessedExtension)
+            || str_contains($mimeType, 'php');
+
         $blocked = UploadPolicy::blockedGuestExtensions();
-        if (in_array($clientExtension, $blocked, true) || in_array($guessedExtension, $blocked, true) || static::isScriptableMime($mimeType)) {
+        if ($serverCode || in_array($clientExtension, $blocked, true) || in_array($guessedExtension, $blocked, true) || static::isScriptableMime($mimeType)) {
+            UploadAbuseMonitor::record($serverCode ? UploadAbuseMonitor::REASON_SERVER_CODE : UploadAbuseMonitor::REASON_BLOCKED_TYPE, $context);
+
             return __('Dit bestandstype is niet toegestaan.');
         }
 
@@ -66,11 +78,11 @@ class GuestUploadRule
 
         Log::warning('[dashed-uploads] gastupload buiten de typelijst', [
             'mode' => UploadPolicy::mode(),
-            'client_extension' => mb_substr($clientExtension, 0, 20),
-            'guessed_extension' => $guessedExtension,
-            'mime' => $mimeType,
+            ...$context,
             'ip' => request()->ip(),
         ]);
+
+        UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_OFF_LIST, $context);
 
         return UploadPolicy::enforcing() ? __('Dit bestandstype is niet toegestaan.') : null;
     }

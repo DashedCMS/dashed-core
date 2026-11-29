@@ -37,6 +37,21 @@ class UploadPolicy
         'js', 'mjs', 'swf', 'hta', 'jar', 'exe', 'dll', 'msi', 'bat', 'cmd', 'com', 'scr', 'ps1', 'vbs',
     ];
 
+    /**
+     * Servercode en serverconfiguratie. Altijd geweigerd, ook als een project
+     * een eigen guest_blocked_extensions heeft (rechargehamster had php niet in
+     * zijn lijst), en een poging hiermee telt als aanval (UploadAbuseMonitor).
+     */
+    public const SERVER_CODE_EXTENSIONS = [
+        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'pht', 'phar', 'phps', 'pgif', 'inc',
+        'cgi', 'pl', 'py', 'sh', 'asp', 'aspx', 'jsp', 'jspx', 'htaccess', 'htpasswd', 'ini',
+    ];
+
+    public static function isServerCodeExtension(string $extension): bool
+    {
+        return in_array(strtolower(trim($extension, " .\t\n")), self::SERVER_CODE_EXTENSIONS, true);
+    }
+
     public static function mode(): string
     {
         $mode = strtolower((string) config('dashed-core.uploads.guard_mode', self::MODE_LOG));
@@ -79,7 +94,10 @@ class UploadPolicy
      */
     public static function blockedGuestExtensions(): array
     {
-        return static::normalize((array) config('dashed-core.uploads.guest_blocked_extensions', self::DEFAULT_GUEST_BLOCKED_EXTENSIONS));
+        return static::normalize(array_merge(
+            (array) config('dashed-core.uploads.guest_blocked_extensions', self::DEFAULT_GUEST_BLOCKED_EXTENSIONS),
+            self::SERVER_CODE_EXTENSIONS,
+        ));
     }
 
     public static function guestMaxKilobytes(): ?int

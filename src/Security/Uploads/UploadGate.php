@@ -44,6 +44,11 @@ class UploadGate
                 'user_id' => auth()->id(),
             ]);
 
+            UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_MALFORMED, [
+                'component' => $component::class,
+                'type' => get_debug_type($raw),
+            ]);
+
             abort(403, __('Uploaden is hier niet toegestaan.'));
         }
 
@@ -61,6 +66,11 @@ class UploadGate
             'ip' => request()->ip(),
             'user_id' => auth()->id(),
             'url' => mb_substr((string) request()->header('referer'), 0, 200),
+        ]);
+
+        UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_UNREGISTERED_COMPONENT, [
+            'component' => $component::class,
+            'property' => mb_substr($property, 0, 100),
         ]);
 
         if (UploadPolicy::enforcing()) {
