@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.129.2 - 2026-11-29
+
+### Fixed
+- `UploadGate` weigert `_startUpload`/`_finishUpload` met een niet-string propertynaam (array, object, getal) nu met een 403 en een logregel, in plaats van een 500 ("Array to string conversion") en een Flare-melding. Een aanvaller stuurde zo'n geknutselde aanroep.
+
 ## v4.129.1 - 2026-11-26
 
 ### Fixed

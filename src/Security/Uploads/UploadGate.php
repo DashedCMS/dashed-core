@@ -31,7 +31,23 @@ class UploadGate
             return;
         }
 
-        $property = (string) ($params[0] ?? '');
+        // Livewire stuurt de propertynaam altijd als string. Een array of object
+        // is geknutseld; casten gaf een 500 ("Array to string conversion").
+        $raw = $params[0] ?? '';
+
+        if (! is_string($raw)) {
+            Log::warning('[dashed-uploads] upload met een ongeldige propertynaam', [
+                'component' => $component::class,
+                'method' => $method,
+                'type' => get_debug_type($raw),
+                'ip' => request()->ip(),
+                'user_id' => auth()->id(),
+            ]);
+
+            abort(403, __('Uploaden is hier niet toegestaan.'));
+        }
+
+        $property = $raw;
 
         if (static::allows($component, $property)) {
             return;
