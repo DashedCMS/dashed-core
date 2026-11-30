@@ -46,7 +46,7 @@ class IntegrationsDashboard extends Page
         // page so we don't surface a permission-less blank screen to other
         // roles.
         if ($defs === []) {
-            return method_exists($user, 'hasRole') && $user->hasRole('super-admin');
+            return method_exists($user, 'isSuperadmin') && $user->isSuperadmin();
         }
 
         foreach ($defs as $def) {
