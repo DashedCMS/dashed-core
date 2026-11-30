@@ -4,9 +4,9 @@
             <form wire:submit.prevent="login" class="flex flex-col gap-6 pl-12">
                 <h1 class="text-3xl font-bold text-primary-800">{{Translation::get('login', 'login', 'Inloggen')}}</h1>
 
-                <x-fields.input required type="email" model="loginEmail" id="email" class="w-full"
+                <x-fields.input required type="email" model="loginEmail" id="email" autocomplete="email" class="w-full"
                                 :label="Translation::get('email', 'login', 'E-mail')"/>
-                <x-fields.input required type="password" model="loginPassword" id="password" class="w-full"
+                <x-fields.input required type="password" model="loginPassword" id="password" autocomplete="current-password" class="w-full"
                                 :label="Translation::get('password', 'login', 'Wachtwoord')"/>
                 <x-fields.checkbox model="loginRememberMe" id="login_remember_me"
                                    :label="Translation::get('remember-me', 'login', 'Herinner mij')"/>
@@ -15,22 +15,22 @@
                        href="{{AccountHelper::getForgotPasswordUrl()}}">{{Translation::get('forgot-password', 'login', 'Wachtwoord vergeten?')}}</a>
                 </div>
 
-                <button
+                <button type="submit"
                     class="mt-auto button button--primary-dark">{{Translation::get('login', 'login', 'Inloggen')}}</button>
             </form>
 
             <form class="flex flex-col gap-6 pl-12" wire:submit.prevent="register">
                 <h2 class="text-3xl font-bold text-primary-800">{{Translation::get('register', 'login', 'Registreren')}}</h2>
 
-                <x-fields.input required type="email" model="registerEmail" id="email" class="w-full"
+                <x-fields.input required type="email" model="registerEmail" id="register_email" autocomplete="email" class="w-full"
                                 :label="Translation::get('email', 'login', 'E-mail')"/>
-                <x-fields.input required type="password" model="registerPassword" id="password" class="w-full"
+                <x-fields.input required type="password" model="registerPassword" id="register_password" autocomplete="new-password" class="w-full"
                                 :label="Translation::get('password', 'login', 'Wachtwoord')"/>
                 <x-fields.input required type="password" model="registerPasswordConfirmation"
-                                id="password_confirmation" class="w-full"
+                                id="register_password_confirmation" autocomplete="new-password" class="w-full"
                                 :label="Translation::get('repeat-password', 'login', 'Wachtwoord herhalen')"/>
 
-                <button
+                <button type="submit"
                     class="mt-auto button button--primary-dark">{{Translation::get('register', 'login', 'Registreren')}}</button>
             </form>
         </div>

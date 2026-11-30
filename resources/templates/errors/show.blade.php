@@ -5,7 +5,7 @@
     De 404 blijft via not-found/show.blade.php lopen.
 --}}
 <x-master>
-    <main class="relative isolate flex min-h-[60vh] items-center justify-center bg-linear-to-br from-primary-500 to-primary-200">
+    <div class="relative isolate flex min-h-[60vh] items-center justify-center bg-linear-to-br from-primary-500 to-primary-200">
         <div class="mx-auto px-6 py-24 text-center">
             <p class="text-base font-semibold leading-8 text-white">{{ $statusCode }}</p>
             <h1 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-5xl">{{ Translation::get('title-' . $statusCode, 'errors', $title) }}</h1>
@@ -18,5 +18,5 @@
                     {{ Translation::get('back-to-home', 'errors', 'Terug naar de homepagina') }}</a>
             </div>
         </div>
-    </main>
+    </div>
 </x-master>

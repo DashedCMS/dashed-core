@@ -4,8 +4,17 @@
         <div class="grid gap-4">
             <h1 class="text-2xl font-bold md:text-4xl font-display">{{ $blockData['title'] }}</h1>
 
-            <input wire:model.live="search" wire:change="searchForResults" wire:keyup="searchForResults" class="custom-form-input max-w-[300px]"
-                   placeholder="{{ Translation::get('search', 'search', 'Zoeken...') }}" type="text"/>
+            <label for="search-results-input" class="sr-only">{{ Translation::get('search-label', 'search', 'Zoeken') }}</label>
+            <input id="search-results-input" wire:model.live="search" wire:change="searchForResults" wire:keyup="searchForResults" class="custom-form-input max-w-[300px]"
+                   placeholder="{{ Translation::get('search', 'search', 'Zoeken...') }}" type="search"/>
+
+            <p class="sr-only" role="status">
+                @if($search)
+                    {{ $searchResults['hasResults']
+                        ? Translation::get('amount-of-results-found', 'search', ':count: resultaten gevonden', 'text', ['count' => $searchResults['count']])
+                        : Translation::get('enter-search', 'search', 'Geen zoekresultaten voor :search:', 'text', ['search' => $search]) }}
+                @endif
+            </p>
 
             @if($search)
                 @if($searchResults['hasResults'])
@@ -26,7 +35,7 @@
                                                 href="{{ $result->getUrl() }}"
                                             >
                                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                                     stroke-width="1.5" stroke="currentColor" class="size-6">
+                                                     stroke-width="1.5" stroke="currentColor" class="size-6" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
                                                           d="m8.25 4.5 7.5 7.5-7.5 7.5"/>
                                                 </svg>

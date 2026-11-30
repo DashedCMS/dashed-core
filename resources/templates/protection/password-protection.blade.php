@@ -6,7 +6,7 @@
                     'name' => $model->name
                 ])}}</h1>
 
-                <x-fields.input required type="password" model="password" id="password" class="w-full"
+                <x-fields.input required type="password" model="password" id="password" autocomplete="current-password" class="w-full"
                                 :label="Translation::get('password', 'password-protection', 'Wachtwoord')"/>
 
                 <button
