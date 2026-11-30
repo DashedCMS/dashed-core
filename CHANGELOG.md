@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.104.1 - 2026-11-30
+
+### Fixed
+- Backport van de resetmail-fix uit v4.132.2: de wachtwoord-resetmail van het CMS-paneel gebruikt het afzenderadres en de sitenaam uit de algemene instellingen, zodat hij niet meer geweigerd wordt als `MAIL_FROM_ADDRESS` leeg is.
+
 ## v4.104.0 - 2026-11-06
 
 ### Changed

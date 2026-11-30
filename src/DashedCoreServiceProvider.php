@@ -180,6 +180,15 @@ class DashedCoreServiceProvider extends PackageServiceProvider
      */
     public function packageRegistered()
     {
+        // Filament's CMS password reset mail sets no sender and falls back to
+        // mail.from, which is often unset; Symfony then refuses the mail.
+        // Filament resolves it through the container with
+        // app(ResetPassword::class, ['token' => ...]), so point it at ours.
+        $this->app->bind(
+            \Filament\Auth\Notifications\ResetPassword::class,
+            \Dashed\DashedCore\Notifications\CmsResetPasswordNotification::class,
+        );
+
         $this->callAfterResolving('mail.manager', function (\Illuminate\Mail\MailManager $manager): void {
             $manager->extend('postmark', function (array $config) {
                 $options = isset($config['message_stream_id']) ? ['message_stream' => $config['message_stream_id']] : [];
