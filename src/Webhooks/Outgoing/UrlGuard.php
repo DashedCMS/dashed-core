@@ -110,6 +110,15 @@ final class UrlGuard
             if (str_starts_with($packed, "\x00\x64\xff\x9b" . str_repeat("\x00", 8))) {
                 return false;
             }
+
+            // Lokale NAT64 (64:ff9b:1::/48), IPv4-compatibel (::/96, ook in
+            // hexvorm zoals ::7f00:1) en SIIT (::ffff:0:0/96). filter_var
+            // weigert ::127.0.0.1, maar laat ::7f00:1 door.
+            if (str_starts_with($packed, "\x00\x64\xff\x9b\x00\x01")
+                || str_starts_with($packed, str_repeat("\x00", 12))
+                || str_starts_with($packed, str_repeat("\x00", 8) . "\xff\xff\x00\x00")) {
+                return false;
+            }
         }
 
         return true;
