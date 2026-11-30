@@ -108,8 +108,10 @@
             if (tracking.facebook && typeof fbq !== 'undefined') {
                 setTimeout(() => {
                     // Zelfde event-ID als het server-event (dashed-ecommerce-core), zodat Meta ontdubbelt.
+                    // Een nieuwsbriefformulier krijgt een `sub_`-ID en gaat als Subscribe.
                     if (payload && payload.metaEventId) {
-                        fbq('track', 'Contact', {}, { eventID: payload.metaEventId });
+                        const metaEvent = String(payload.metaEventId).startsWith('sub_') ? 'Subscribe' : 'Contact';
+                        fbq('track', metaEvent, {}, { eventID: payload.metaEventId });
                     } else {
                         fbq('track', 'Contact');
                     }
