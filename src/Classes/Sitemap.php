@@ -11,29 +11,84 @@ use Dashed\DashedCore\Classes\Seo\RobotsDecision;
 class Sitemap
 {
     /**
+     * Google leest hooguit 50.000 URL's of 50 MB per sitemapbestand. Met
+     * afbeeldingen en een alternate per taal is een <url> al gauw een paar
+     * kilobyte, dus de grens ligt ruim onder de 50.000: zo blijft ook het
+     * bestand onder de 50 MB.
+     */
+    public const MAX_URLS_PER_FILE = 10000;
+
+    /**
      * Writes one sitemap per locale (sitemap-{locale}.xml) plus sitemap.xml as
      * the index pointing at them, so Search Console can report indexing per
      * language. sitemap.xml keeps its name: robots.txt and existing Search
-     * Console registrations keep working.
+     * Console registrations keep working. A locale with more URLs than
+     * MAX_URLS_PER_FILE continues in sitemap-{locale}-2.xml, -3.xml, ...; the
+     * first file keeps its old name.
      */
     public static function create()
     {
         // build() switches the app locale per URL, so the unprefixed (default)
         // locale is read from the localization config, not from app()->getLocale().
         $defaultLocale = app('laravellocalization')->getDefaultLocale();
-        $siteLocales = Sites::get()['locales'] ?? [];
+        $siteLocales = array_column(static::siteLocales(), 'id');
         $perLocale = static::splitPerLocale(static::build(), $siteLocales, $defaultLocale);
 
         $index = SitemapIndex::create();
         $baseUrl = rtrim((string) config('app.url'), '/');
 
         foreach ($perLocale as $locale => $localeSitemap) {
-            $fileName = "sitemap-{$locale}.xml";
-            $localeSitemap->writeToFile(public_path($fileName));
-            $index->add("{$baseUrl}/{$fileName}");
+            $chunks = static::chunk($localeSitemap);
+
+            foreach ($chunks as $number => $chunk) {
+                $fileName = static::fileName($locale, $number);
+                $chunk->writeToFile(public_path($fileName));
+                $index->add("{$baseUrl}/{$fileName}");
+            }
+
+            static::removeStaleChunks($locale, count($chunks));
         }
 
         $index->writeToFile(public_path('sitemap.xml'));
+    }
+
+    /**
+     * @return list<\Spatie\Sitemap\Sitemap> at most MAX_URLS_PER_FILE tags each, in order
+     */
+    public static function chunk(\Spatie\Sitemap\Sitemap $sitemap, ?int $size = null): array
+    {
+        $size = max(1, $size ?? static::MAX_URLS_PER_FILE);
+        $chunks = [];
+
+        foreach (array_chunk($sitemap->getTags(), $size) as $tags) {
+            $chunk = \Spatie\Sitemap\Sitemap::create();
+            foreach ($tags as $tag) {
+                $chunk->add($tag);
+            }
+            $chunks[] = $chunk;
+        }
+
+        return $chunks ?: [$sitemap];
+    }
+
+    /** sitemap-nl.xml for the first part, sitemap-nl-2.xml for the second. */
+    public static function fileName(string $locale, int $index): string
+    {
+        return $index === 0 ? "sitemap-{$locale}.xml" : "sitemap-{$locale}-" . ($index + 1) . '.xml';
+    }
+
+    /**
+     * A catalogue that shrinks leaves its last parts behind; the index no
+     * longer lists them, but a crawler that knows the address keeps reading
+     * old URLs. Only our own numbered parts of this locale are removed.
+     */
+    protected static function removeStaleChunks(string $locale, int $count): void
+    {
+        foreach (glob(public_path("sitemap-{$locale}-*.xml")) ?: [] as $path) {
+            if (preg_match('/^sitemap-' . preg_quote($locale, '/') . '-(\d+)\.xml$/', basename($path), $m) && (int) $m[1] > $count) {
+                @unlink($path);
+            }
+        }
     }
 
     /**
@@ -171,7 +226,9 @@ class Sitemap
             return [];
         }
 
-        $defaultLocaleId = array_key_first($urls);
+        // Zelfde regel als HreflangUrls in de head: x-default is de standaardtaal
+        // van de site, en alleen als die zelf een URL heeft.
+        $defaultLocaleId = $locales[0]['id'] ?? null;
 
         $tags = [];
         foreach ($urls as $localeId => $url) {
@@ -195,7 +252,9 @@ class Sitemap
                         $tag->addAlternate($urls[$locale['id']], static::hreflangCode($locale));
                     }
                 }
-                $tag->addAlternate($urls[$defaultLocaleId], 'x-default');
+                if ($defaultLocaleId !== null && isset($urls[$defaultLocaleId])) {
+                    $tag->addAlternate($urls[$defaultLocaleId], 'x-default');
+                }
             }
 
             $tags[] = $tag;
@@ -232,11 +291,6 @@ class Sitemap
         return array_filter($perLocale, fn ($localeSitemap) => $localeSitemap->getTags() !== []);
     }
 
-    /**
-     * The locales of the first site, in the order of the localization config,
-     * as full locale arrays (id, name, regional). The same set the head uses
-     * for its hreflang links, limited to what the site actually serves.
-     */
     /** @var array<int, callable> */
     protected static array $skipCallbacks = [];
 
@@ -272,9 +326,18 @@ class Sitemap
         return true;
     }
 
+    /**
+     * The locales of the active site, in the order of the localization config,
+     * as full locale arrays (id, name, regional). The same set the head uses
+     * for its hreflang links, limited to what the site actually serves.
+     */
     public static function siteLocales(): array
     {
-        $siteLocales = Sites::get()['locales'] ?? [];
+        // De actieve site, niet de eerste: op een installatie met meerdere sites
+        // kreeg de tweede site anders de talen van de eerste.
+        $sites = collect(cms()->builder('sites'));
+        $site = $sites->firstWhere('id', Sites::getActive()) ?? $sites->first();
+        $siteLocales = (array) ($site['locales'] ?? []);
 
         return array_values(array_filter(
             Locales::getLocales(),
