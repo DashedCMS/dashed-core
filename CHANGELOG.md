@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.132.2 - 2026-11-30
+
+### Fixed
+- Wachtwoord-reset van het CMS-paneel: de resetmail kreeg geen afzender en viel terug op `mail.from`. Stond `MAIL_FROM_ADDRESS` leeg, dan weigerde Symfony de mail ("An email must have a From or a Sender header") en kwam er geen link aan. De mail gebruikt nu, net als de MFA-codemail, het afzenderadres en de sitenaam uit de algemene instellingen (`CmsResetPasswordNotification`).
+
 ## v4.132.1 - 2026-11-30
 
 ### Fixed

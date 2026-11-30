@@ -196,6 +196,13 @@ class DashedCoreServiceProvider extends PackageServiceProvider
             \Dashed\DashedCore\Notifications\MfaEmailCodeNotification::class,
         );
 
+        // Same for the CMS password reset mail: Filament resolves it through the
+        // container with app(ResetPassword::class, ['token' => ...]).
+        $this->app->bind(
+            \Filament\Auth\Notifications\ResetPassword::class,
+            \Dashed\DashedCore\Notifications\CmsResetPasswordNotification::class,
+        );
+
         $this->callAfterResolving('mail.manager', function (\Illuminate\Mail\MailManager $manager): void {
             $manager->extend('postmark', function (array $config) {
                 $options = isset($config['message_stream_id']) ? ['message_stream' => $config['message_stream_id']] : [];
