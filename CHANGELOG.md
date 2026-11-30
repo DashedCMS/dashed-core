@@ -2,6 +2,16 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.132.0 - 2026-11-30
+
+### Added
+- Sitemaphaak `sitemapUrls`: `cms()->builder('sitemapUrls', [fn (\Spatie\Sitemap\Sitemap $sitemap, array $locales) => $sitemap->add(Url::create(url('/poppetje')))])` voegt losse URL's toe die bij geen routeModel horen. De callback voegt zelf toe, een returnwaarde wordt genegeerd (`Sitemap::addHookedUrls()`). URL's zonder taalprefix komen in de sitemap van de standaardtaal, `/de/...` in `sitemap-de.xml`.
+- Bedrijfsprofiel: instelling "Reviews in het bedrijfsschema" (`business_rating_source`: `all` standaard, `own` alleen eigen reviews met provider own of leeg, `none` geen aggregateRating en geen review). Bij `own` en `none` ook geen terugval op de Google Maps-score.
+- Bedrijfsprofiel: instelling "Oprichtingsdatum" (`business_founding_date`, jaar of datum) wordt `foundingDate` in het organisatieschema.
+
+### Changed
+- Organisatieschema: `addressCountry` als ISO-code ("Nederland" wordt "NL") en een Nederlands telefoonnummer in E.164 ("085 - 732 69 02" wordt "+31857326902"), ook in `contactPoint` (`Seo\SchemaValues`). De opgeslagen instellingen blijven ongewijzigd.
+
 ## v4.131.0 - 2026-11-29
 
 - Uploadmelding: bij een geweigerde gastupload naar een niet-aangemeld onderdeel staan nu naam, grootte en type van de bestanden in de melding (`UploadGate::fileSummary()`, uit Livewire's fileInfo van `_startUpload`; ingekort, zonder stuurtekens, hoogstens vijf). Het bestand zelf komt bij zo'n weigering nooit op de server. "Actie" zegt in modus log nu "Alleen gelogd, upload doorgelaten" in plaats van "Alleen geweigerd".

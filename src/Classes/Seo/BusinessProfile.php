@@ -62,6 +62,13 @@ class BusinessProfile
         'default_meta_data_twitter_site',
     ];
 
+    /**
+     * Welke reviews in het organisatieschema (aggregateRating en review) mogen, Customsetting
+     * `business_rating_source`: all = alle reviews (standaard, ook geïmporteerde en de Google Maps-score),
+     * own = alleen eigen reviews (provider own of leeg), none = geen score en geen reviews.
+     */
+    public const RATING_SOURCES = ['all', 'own', 'none'];
+
     public const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
     public static function for(string $siteId, string $locale): array
@@ -114,6 +121,8 @@ class BusinessProfile
         $get = fn (string $name) => $withOverrides ? Customsetting::get($name, $siteId) : null;
         $url = Sites::url('/', $siteId);
 
+        $ratingSource = static::ratingSource($get('business_rating_source'));
+
         $type = $get('business_type');
         if (! in_array($type, self::TYPES, true)) {
             $type = class_exists(\Dashed\DashedEcommerceCore\Models\Product::class) ? 'OnlineStore' : 'Organization';
@@ -133,8 +142,9 @@ class BusinessProfile
             'openingHours' => static::openingHours($siteId, $withOverrides ? static::jsonList($get('business_opening_hours')) : []),
             'priceRange' => static::stringOrNull($get('business_price_range')),
             'geo' => static::geo($get('business_geo_lat'), $get('business_geo_lng')),
-            'rating' => static::rating($siteId),
-            'reviews' => static::reviews($siteId),
+            'foundingDate' => static::stringOrNull($get('business_founding_date')),
+            'rating' => static::rating($siteId, $ratingSource),
+            'reviews' => static::reviews($siteId, $ratingSource),
             'searchUrl' => static::firstFromHook('siteSearchUrl', $siteId),
             'locale' => $locale,
         ];
@@ -283,9 +293,14 @@ class BusinessProfile
      * dus die rijen gelden voor elke site). De kolom kwam er in oktober
      * 2026 bij; zonder de kolom tellen alle reviews.
      */
-    protected static function reviewQuery(string $siteId)
+    protected static function reviewQuery(string $siteId, string $source = 'all')
     {
         $query = Review::query()->whereNotNull('stars');
+
+        // Eigen reviews: provider own, of leeg bij reviews van voor de providerkolom.
+        if ($source === 'own') {
+            $query->where(fn ($q) => $q->whereNull('provider')->orWhereIn('provider', ['own', '']));
+        }
 
         if (static::reviewsHaveSite()) {
             $query->where(fn ($q) => $q->whereNull('site_id')->orWhere('site_id', $siteId));
@@ -306,16 +321,26 @@ class BusinessProfile
      * klant die alleen sterren gaf heeft wel beoordeeld. Alleen de getoonde
      * Review-items (reviews()) eisen tekst.
      */
-    protected static function rating(string $siteId): ?array
+    public static function ratingSource($value): string
     {
-        $query = static::reviewQuery($siteId);
+        return in_array($value, self::RATING_SOURCES, true) ? $value : 'all';
+    }
+
+    protected static function rating(string $siteId, string $source = 'all'): ?array
+    {
+        if ($source === 'none') {
+            return null;
+        }
+
+        $query = static::reviewQuery($siteId, $source);
         $count = (int) $query->count();
 
         if ($count > 0) {
             return ['value' => round((float) $query->avg('stars'), 1), 'count' => $count];
         }
 
-        if (Customsetting::get('google_maps_reviews_synced', $siteId) && is_numeric(Customsetting::get('google_maps_rating', $siteId))) {
+        // De Google Maps-score is geïmporteerd: alleen bij 'all'.
+        if ($source === 'all' && Customsetting::get('google_maps_reviews_synced', $siteId) && is_numeric(Customsetting::get('google_maps_rating', $siteId))) {
             return [
                 'value' => round((float) Customsetting::get('google_maps_rating', $siteId), 1),
                 'count' => (int) Customsetting::get('google_maps_review_count', $siteId),
@@ -326,9 +351,13 @@ class BusinessProfile
     }
 
     /** @return array<int, array{name: string, body: string, stars: int, date: ?string}> */
-    protected static function reviews(string $siteId): array
+    protected static function reviews(string $siteId, string $source = 'all'): array
     {
-        return static::reviewQuery($siteId)
+        if ($source === 'none') {
+            return [];
+        }
+
+        return static::reviewQuery($siteId, $source)
             ->whereNotNull('review')
             ->orderByDesc('stars')
             ->latest()

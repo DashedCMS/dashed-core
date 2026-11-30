@@ -87,7 +87,36 @@ class Sitemap
             }
         }
 
+        static::addHookedUrls($sitemap, $locales);
+
         Locales::setLocale($activeLocale);
+
+        return $sitemap;
+    }
+
+    /**
+     * Losse URL's die bij geen routeModel horen (een eigen route als /poppetje), via de haak `sitemapUrls`:
+     *
+     *     cms()->builder('sitemapUrls', [
+     *         function (\Spatie\Sitemap\Sitemap $sitemap, array $locales): void {
+     *             $sitemap->add(Url::create(url('/poppetje'))->setPriority(0.8));
+     *         },
+     *     ]);
+     *
+     * Contract: callable(\Spatie\Sitemap\Sitemap $sitemap, array $locales): void. De callback voegt zelf Url-tags
+     * (of absolute URL-strings) toe met `$sitemap->add()`; een teruggegeven waarde wordt genegeerd. `$locales` is
+     * Sitemap::siteLocales() (arrays met id, name, regional). Gebruik absolute URL's: splitPerLocale() zet een URL
+     * zonder taalprefix in de sitemap van de standaardtaal en /de/... in sitemap-de.xml.
+     *
+     * @param  array<int, callable>|null  $hooks  standaard cms()->builder('sitemapUrls')
+     */
+    public static function addHookedUrls(\Spatie\Sitemap\Sitemap $sitemap, array $locales, ?array $hooks = null): \Spatie\Sitemap\Sitemap
+    {
+        foreach ($hooks ?? cms()->builder('sitemapUrls') as $hook) {
+            if (is_callable($hook)) {
+                $hook($sitemap, $locales);
+            }
+        }
 
         return $sitemap;
     }

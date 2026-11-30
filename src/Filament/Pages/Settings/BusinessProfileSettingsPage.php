@@ -36,7 +36,7 @@ class BusinessProfileSettingsPage extends Page implements HasSchemas
 
     public array $data = [];
 
-    public const KEYS = ['business_type', 'business_same_as', 'business_price_range', 'business_opening_hours', 'business_geo_lat', 'business_geo_lng'];
+    public const KEYS = ['business_type', 'business_same_as', 'business_price_range', 'business_opening_hours', 'business_geo_lat', 'business_geo_lng', 'business_rating_source', 'business_founding_date'];
 
     public function mount(): void
     {
@@ -103,6 +103,20 @@ class BusinessProfileSettingsPage extends Page implements HasSchemas
                             ? __('Nu automatisch uit de chat-openingstijden: :waarde', ['waarde' => collect($auto['openingHours'])->map(fn ($r) => implode(', ', $r['days']) . ' ' . $r['opens'] . '-' . $r['closes'])->implode('; ')])
                             : __('Nu automatisch: geen openingstijden'))
                         ->columnSpanFull(),
+                    Select::make("business_rating_source_{$siteId}")
+                        ->label(__('Reviews in het bedrijfsschema'))
+                        ->options([
+                            'all' => __('Alle reviews (ook geïmporteerde en de Google-score)'),
+                            'own' => __('Alleen eigen reviews'),
+                            'none' => __('Geen score en geen reviews'),
+                        ])
+                        ->placeholder(__('Alle reviews (standaard)'))
+                        ->helperText(__('Google toont geen sterren voor een bedrijf op basis van reviews die van een ander platform komen (Trustpilot, Google). Kies "Alleen eigen reviews" of "Geen" om dat uit het Organization-schema te halen.')),
+                    TextInput::make("business_founding_date_{$siteId}")
+                        ->label(__('Oprichtingsdatum'))
+                        ->placeholder('2021')
+                        ->maxLength(10)
+                        ->helperText(__('Jaar (2021) of datum (2021-03-15). Leeg laat foundingDate weg.')),
                     TextInput::make("business_geo_lat_{$siteId}")
                         ->label(__('Breedtegraad'))
                         ->numeric()

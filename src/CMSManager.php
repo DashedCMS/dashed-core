@@ -61,6 +61,7 @@ class CMSManager
         'publishOnUpdate' => [],
         'content' => [],
         'routeModels' => [],
+        'sitemapUrls' => [],
         'settingPages' => [],
         'frontendMiddlewares' => [],
         'plugins' => [],

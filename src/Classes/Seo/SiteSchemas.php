@@ -34,16 +34,26 @@ class SiteSchemas
             $schema->logo($image)->image($image);
         }
 
-        if ($profile['telephone'] ?? null) {
-            $schema->telephone($profile['telephone']);
+        // Land als ISO-code en telefoon in E.164: Google en de validators verwachten die vorm. Alleen hier, de
+        // instellingen zelf blijven zoals ze zijn ingevuld.
+        $country = SchemaValues::countryCode($profile['address']['addressCountry'] ?? null);
+        $telephone = SchemaValues::telephone($profile['telephone'] ?? null, $country);
+
+        if ($telephone) {
+            $schema->telephone($telephone);
         }
 
         if ($profile['email'] ?? null) {
             $schema->email($profile['email']);
         }
 
+        if ($profile['foundingDate'] ?? null) {
+            $schema->foundingDate($profile['foundingDate']);
+        }
+
         if ($address = $profile['address'] ?? null) {
             $postal = Schema::postalAddress();
+            $address['addressCountry'] = $country;
 
             foreach (['streetAddress', 'postalCode', 'addressLocality', 'addressCountry'] as $property) {
                 if (! empty($address[$property])) {
@@ -66,11 +76,11 @@ class SiteSchemas
             array_values($profile['openingHours']),
         ) : [];
 
-        if (($profile['telephone'] ?? null) || ($profile['email'] ?? null) || (! $isLocal && $hours)) {
+        if ($telephone || ($profile['email'] ?? null) || (! $isLocal && $hours)) {
             $contact = Schema::contactPoint()->contactType('customer service');
 
-            if ($profile['telephone'] ?? null) {
-                $contact->telephone($profile['telephone']);
+            if ($telephone) {
+                $contact->telephone($telephone);
             }
 
             if ($profile['email'] ?? null) {
