@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.133.0 - 2026-11-30
+
+### Added
+- Formulierpixel: een event-ID met voorvoegsel `sub_` (nieuwsbriefformulier, gezet door dashed-ecommerce-core ≥ v4.240.0) gaat als `Subscribe` in plaats van `Contact`, met hetzelfde event-ID voor de ontdubbeling.
+
 ## v4.132.2 - 2026-11-30
 
 ### Fixed
