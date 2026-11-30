@@ -49,8 +49,10 @@
 <header
     class=" @if($headerInset) bg-primary-800/70 @else bg-primary-800 @endif text-white backdrop-blur backdrop-saturate-200 sticky top-0 z-40 transform-gpu ring-1 ring-primary-900/5 py-4"
     x-data="{ open: false }"
+    x-on:keydown.escape.window="if (open) { open = false; $refs.menuButton.focus() }"
 >
     <div
+        id="mobile-menu"
         x-cloak
         x-show="open"
         x-transition.opacity.scale.origin.top
@@ -60,19 +62,19 @@
             <ul class="divide-y divide-gray-950/5 -mx-4">
                 @foreach (Menus::getMenuItems('main-menu') as $menuItem)
                     <li>
+                        @if(! $menuItem['hasChilds'])
+                            <a class="block font-bold p-4 md:hover:bg-gray-100 transition text-sm" href="{{ $menuItem['url'] }}">{{ $menuItem['name'] }}</a>
+                        @else
                         <details class="group open:border-b-2 open:border-primary-500">
                             <summary
                                 class="font-bold p-4 md:hover:bg-gray-100 transition text-sm marker:content-none flex items-center gap-2"
                             >
-                                @if($menuItem['hasChilds'])
-                                    <x-lucide-chevron-right
-                                        class="w-4 h-4 text-white transition group-open:rotate-90 group-open:text-primary-500"
-                                    />
+                                <x-lucide-chevron-right
+                                    class="w-4 h-4 text-white transition group-open:rotate-90 group-open:text-primary-500"
+                                    aria-hidden="true"
+                                />
 
-                                    <span>{{ $menuItem['name'] }}</span>
-                                @else
-                                    <a href="{{ $menuItem['url'] }}">{{ $menuItem['name'] }}</a>
-                                @endif
+                                <span>{{ $menuItem['name'] }}</span>
                             </summary>
 
                             @if($menuItem['hasChilds'])
@@ -84,6 +86,7 @@
                                             >
                                                 <x-lucide-chevron-right
                                                     class="w-4 h-4 text-white transition"
+                                                    aria-hidden="true"
                                                 />
                                                 <span>{{ $child['name'] }}</span>
                                             </a>
@@ -98,6 +101,7 @@
                                                         >
                                                             <x-lucide-chevron-right
                                                                 class="w-4 h-4 text-white transition"
+                                                                aria-hidden="true"
                                                             />
                                                             <span>{{ $baby['name'] }}</span>
                                                         </a>
@@ -109,6 +113,7 @@
                                 </ul>
                             @endif
                         </details>
+                        @endif
                     </li>
                 @endforeach
             </ul>
@@ -116,7 +121,7 @@
     </div>
 
     <x-container>
-        <nav class="h-16 items-center flex gap-8 justify-start">
+        <nav class="h-16 items-center flex gap-8 justify-start" aria-label="{{ Translation::get('main-navigation', 'navbar', 'Hoofdmenu') }}">
             <a href="/">
                 <x-dashed-files::image
                     class="h-12"
@@ -147,11 +152,17 @@
             </ul>
 
             <div class="flex items-center gap-4 relative rounded-full bg-primary-500 p-2 lg:hidden">
-                <x-button
+                <button
+                    type="button"
+                    x-ref="menuButton"
                     x-on:click="open = !open"
-                    class="text-white hover:text-white size-6"
-                    icon="lucide-menu"
-                />
+                    aria-controls="mobile-menu"
+                    x-bind:aria-expanded="open.toString()"
+                    aria-label="{{ Translation::get('menu', 'navbar', 'Menu') }}"
+                    class="text-white hover:text-white size-6 inline-flex items-center justify-center"
+                >
+                    <x-lucide-menu class="size-6" aria-hidden="true"/>
+                </button>
             </div>
         </nav>
     </x-container>

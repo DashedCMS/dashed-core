@@ -7,7 +7,7 @@
             @if($data['subtitle'] ?? false)
                 <p class="text-base font-semibold leading-7 text-black">{{ $data['subtitle'] }}</p>
             @endif
-            <dl class="@if(($data['title'] ?? false) || ($data['subtitle'] ?? false)) mt-10 @endif grid md:grid-cols-{{ $data['columns'] ?? 1 }} gap-4">
+            <div class="@if(($data['title'] ?? false) || ($data['subtitle'] ?? false)) mt-10 @endif grid md:grid-cols-{{ $data['columns'] ?? 1 }} gap-4">
                 @foreach($data['faqs'] ?? [] as $faq)
                     <details
                             class="open:bg-primary backdrop-blur-xl ring-1 rounded-xl ring-black/5 group open:ring-2 open:ring-primary open:shadow-xl open:shadow-primary/10 open:relative"
@@ -16,6 +16,7 @@
                                 class="flex items-center gap-3 px-4 py-3 transition cursor-pointer marker:content-none"
                         >
                             <x-heroicon-s-chevron-right
+                                    aria-hidden="true"
                                     class="w-5 h-5 transition shrink-0 text-black/40 group-open:rotate-90 group-open:text-white"
                             />
 
@@ -27,7 +28,7 @@
                         </div>
                     </details>
                 @endforeach
-            </dl>
+            </div>
         </div>
     </x-container>
 </div>

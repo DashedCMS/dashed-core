@@ -6,7 +6,8 @@
         x-on:mouseleave="open = false"
         x-bind:data-active="open"
         x-on:focusin="open = true"
-        x-on:focusout="open = false"
+        x-on:focusout="if (! $el.contains($event.relatedTarget)) open = false"
+        x-on:keydown.escape="open = false"
         class="group px-3"
 >
     <a
@@ -27,6 +28,7 @@
         @if($menuItem['hasChilds'])
             <span>
                 <x-lucide-chevron-down
+                        aria-hidden="true"
                         class="w-4 h-4 text-white transition group-data-active:rotate-90 group-data-[active]:text-primary-500"
                 />
         </span>

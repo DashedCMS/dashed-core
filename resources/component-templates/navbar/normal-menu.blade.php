@@ -6,7 +6,7 @@
      x-show="open"
      x-cloak
      x-transition.opacity.scale.origin.top>
-    <nav class="flex flex-1 flex-col" aria-label="Sidebar">
+    <nav class="flex flex-1 flex-col" aria-label="{{ $menuItem['name'] }}">
         <ul role="list" class="mx-2 space-y-1">
             @foreach ($menuItem['childs'] as $item)
                 <li>

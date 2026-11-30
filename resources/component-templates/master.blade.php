@@ -44,6 +44,7 @@
 </head>
 
 <body class="font-sans antialiased min-h-dvh text-gray-800 bg-primary-100/10">
+<a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-gray-900 focus:ring-2 focus:ring-primary-500">{{ Translation::get('skip-to-content', 'navbar', 'Naar de inhoud') }}</a>
 <x-dashed-core::frontend.body-extend/>
 {{--<livewire:cart.cart-popup/>--}}
 {{--<x-cart.added-to-cart-popup />--}}
@@ -61,7 +62,7 @@
 <x-dashed-core::global-blocks name="after-navbar"/>
 <x-blocks.breadcrumbs/>
 
-<main class="grow">
+<main id="main-content" tabindex="-1" class="grow focus:outline-none">
     {{ $slot }}
 </main>
 
