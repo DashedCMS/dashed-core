@@ -52,11 +52,32 @@ class HreflangUrls
         if (count($urls) < 2) {
             return [];
         }
-        if (! isset($urls[$firstCode])) {
+        if (isset($urls[$firstCode])) {
+            $urls = ['x-default' => $urls[$firstCode]] + $urls;
+        }
+
+        return self::withPage($request, $urls);
+    }
+
+    /**
+     * Pagina 2 van een overzicht verwijst met zijn canonical naar zichzelf
+     * (CanonicalUrl), dus de alternatieven horen pagina 2 in de andere talen
+     * te zijn. Zonder ?page=N wees pagina 2 naar pagina 1 in het Engels, en
+     * die wijst niet terug: Search Console meldt dat als hreflang zonder
+     * retourlink.
+     *
+     * @param  array<string, string>  $urls
+     * @return array<string, string>
+     */
+    protected static function withPage(Request $request, array $urls): array
+    {
+        $page = $request->query('page');
+
+        if (! is_numeric($page) || (int) $page < 2) {
             return $urls;
         }
 
-        return ['x-default' => $urls[$firstCode]] + $urls;
+        return array_map(fn (string $url) => $url . '?page=' . (int) $page, $urls);
     }
 
     /**

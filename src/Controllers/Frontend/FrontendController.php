@@ -15,9 +15,26 @@ use Dashed\DashedCore\Models\Customsetting;
 
 class FrontendController extends Controller
 {
+    /**
+     * De titel van de 404- en 410-pagina, in de taal van het verzoek en aan te
+     * passen via Vertalingen (groep not-found). Stond vast op Nederlands, ook
+     * op /en/ en /de/.
+     */
+    public static function notFoundTitle(): string
+    {
+        $defaults = ['nl' => 'Pagina niet gevonden', 'en' => 'Page not found', 'de' => 'Seite nicht gefunden', 'fr' => 'Page introuvable'];
+        $default = $defaults[app()->getLocale()] ?? $defaults['nl'];
+
+        if (! class_exists(\Dashed\DashedTranslations\Models\Translation::class)) {
+            return $default;
+        }
+
+        return (string) \Dashed\DashedTranslations\Models\Translation::get('not-found-meta-title', 'not-found', $default);
+    }
+
     public static function pageNotFoundView()
     {
-        seo()->metaData('metaTitle', 'Pagina niet gevonden');
+        seo()->metaData('metaTitle', static::notFoundTitle());
         RobotsDecision::markNotFound();
 
         if (View::exists(config('dashed-core.site_theme', 'dashed') . '.not-found.show')) {
@@ -213,7 +230,7 @@ class FrontendController extends Controller
             app()->getLocale()
         );
 
-        seo()->metaData('metaTitle', 'Pagina niet gevonden');
+        seo()->metaData('metaTitle', static::notFoundTitle());
         RobotsDecision::markNotFound();
 
         if (View::exists(config('dashed-core.site_theme', 'dashed') . '.not-found.show')) {

@@ -93,9 +93,9 @@ $ogSiteName = $siteName ?? config('app.name');
     {!! $consentGate::rewrite($model->metaData->head_scripts ?? '') !!}
 @endif
 
-<title>{{ \Dashed\DashedCore\Classes\Seo\PageTitle::withSuffix((string) seo()->metaData('metaTitle'), (string) ($metaTitleSuffix ?? ''), (string) ($siteName ?? '')) }}</title>
+<title>{{ \Dashed\DashedCore\Classes\Seo\PageTitle::withSuffix(\Dashed\DashedCore\Classes\Seo\PageTitle::withPageNumber((string) seo()->metaData('metaTitle')), (string) ($metaTitleSuffix ?? ''), (string) ($siteName ?? '')) }}</title>
 
-@foreach(\Dashed\DashedCore\Classes\Seo\HreflangUrls::for(request(), $model ?? null, \Dashed\DashedCore\Classes\Locales::getLocales(), app()->getLocale()) as $hreflangCode => $hreflangUrl)
+@foreach(\Dashed\DashedCore\Classes\Seo\HreflangUrls::for(request(), $model ?? null, \Dashed\DashedCore\Classes\Sitemap::siteLocales(), app()->getLocale()) as $hreflangCode => $hreflangUrl)
     <link rel="alternate" hreflang="{{ $hreflangCode }}" href="{{ $hreflangUrl }}"/>
 @endforeach
 
