@@ -26,6 +26,7 @@
             font-size: 16px; cursor: pointer; font-family: inherit;
         }
         .dve-button:hover { filter: brightness(.92); }
+        .dve-button:focus-visible { outline: 3px solid var(--dve-primary); outline-offset: 3px; }
         .dve-button--secondary { background: transparent; color: inherit; border: 1px solid currentColor; opacity: .8; }
         .dve-button--secondary:hover { opacity: 1; filter: none; }
     </style>

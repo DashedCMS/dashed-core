@@ -9,6 +9,7 @@ use Dashed\DashedCore\Classes\Sites;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ViewErrorBag;
 use Dashed\DashedCore\Mail\MailBranding;
+use Dashed\DashedCore\Classes\Accessibility\ColorContrast;
 use Dashed\DashedCore\Models\Customsetting;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\ValidationException;
@@ -234,7 +235,7 @@ class ErrorPageRenderer
      * wordt ook getoond als de database niet bereikbaar is, en dan moet er nog
      * steeds iets herkenbaars op het scherm komen.
      *
-     * @return array{siteName: string, logoUrl: ?string, primaryColor: string, onPrimaryColor: string, contactEmail: ?string}
+     * @return array{siteName: string, logoUrl: ?string, primaryColor: string, onPrimaryColor: string, primaryTextColor: string, contactEmail: ?string}
      */
     public function branding(): array
     {
@@ -248,11 +249,17 @@ class ErrorPageRenderer
         $onPrimaryColor = rescue(fn () => (string) Customsetting::get('mail_text_color'), '', false);
         $contactEmail = rescue(fn () => trim((string) Customsetting::get('site_to_email')), '', false);
 
+        $primary = $this->isHexColor($primaryColor) ? $primaryColor : MailBranding::DEFAULT_PRIMARY_COLOR;
+
         return [
             'siteName' => $siteName !== '' ? $siteName : (string) config('app.name', ''),
             'logoUrl' => $logoUrl ?: null,
-            'primaryColor' => $this->isHexColor($primaryColor) ? $primaryColor : MailBranding::DEFAULT_PRIMARY_COLOR,
-            'onPrimaryColor' => $this->isHexColor($onPrimaryColor) ? $onPrimaryColor : '#ffffff',
+            'primaryColor' => $primary,
+            // Tekst op een knop in de huisstijlkleur, en de huisstijlkleur als
+            // tekst op wit: alleen als dat leesbaar is (WCAG 1.4.3), anders een
+            // neutrale kleur. Een beheerder kiest de kleur vrij.
+            'onPrimaryColor' => ColorContrast::textOn($primary, $this->isHexColor($onPrimaryColor) ? $onPrimaryColor : '#ffffff'),
+            'primaryTextColor' => ColorContrast::asTextOn($primary),
             'contactEmail' => filter_var($contactEmail, FILTER_VALIDATE_EMAIL) ? $contactEmail : null,
         ];
     }

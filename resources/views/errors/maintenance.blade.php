@@ -70,6 +70,7 @@
             border-radius: 999px;
         }
         .dvm-button:hover { filter: brightness(.92); }
+        .dvm-button:focus-visible, .dvm-small a:focus-visible { outline: 3px solid #111827; outline-offset: 3px; }
         .dvm-small { margin: 24px 0 0; font-size: 13px; color: #6b7280; }
         .dvm-small a { color: inherit; }
     </style>
