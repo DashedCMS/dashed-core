@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.132.1 - 2026-11-30
+
+### Fixed
+- `IsVisitable::getUrl()`: het taalvoorvoegsel telt alleen als heel segment. Een slug die met de taalcode begint (`/demnaechst`, `/energie-test`) kreeg geen `/de` of `/en` en gaf een 404 in sitemap en hreflang. Stond in de lokale fix voor v4.129.2, maar die commit is nooit gepusht.
+
 ## v4.132.0 - 2026-11-30
 
 ### Added

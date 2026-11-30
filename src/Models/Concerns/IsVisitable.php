@@ -448,7 +448,8 @@ trait IsVisitable
         if (! str($url)->startsWith('/')) {
             $url = '/' . $url;
         }
-        if ($activeLocale != Locales::getFirstLocale()['id'] && ! str($url)->startsWith("/{$activeLocale}")) {
+        // Prefix only counts as a whole segment: "/demnaechst" is not a German URL yet.
+        if ($activeLocale != Locales::getFirstLocale()['id'] && $url !== "/{$activeLocale}" && ! str($url)->startsWith("/{$activeLocale}/")) {
             $url = '/' . $activeLocale . $url;
         }
 
