@@ -47,6 +47,8 @@ class SEOSettingsPage extends Page
             $formData["default_meta_data_image_{$site['id']}"] = Customsetting::get('default_meta_data_image', $site['id']);
             $formData["meta_title_suffix_{$site['id']}"] = Customsetting::get('meta_title_suffix', $site['id'], '');
             $formData["default_meta_data_description_{$site['id']}"] = Customsetting::get('default_meta_data_description', $site['id'], '');
+            $formData["llms_txt_enabled_{$site['id']}"] = (bool) Customsetting::get('llms_txt_enabled', $site['id'], false);
+            $formData["llms_txt_intro_{$site['id']}"] = Customsetting::get('llms_txt_intro', $site['id'], '');
             $formData['seo_check_models'] = Customsetting::get('seo_check_models', null, false);
             //            $formData["force_trailing_slash"] = Customsetting::get('force_trailing_slash', null, false);
         }
@@ -83,6 +85,19 @@ class SEOSettingsPage extends Page
                     ->helperText(__('Bijv: @dashed.dev')),
                 mediaHelper()->field("default_meta_data_image_{$site['id']}", 'Meta image', false, false, true)
                     ->helperText(__('Dit is de placeholder meta afbeelding die gebruikt wordt als er geen meta afbeelding is opgegeven.')),
+                Toggle::make("llms_txt_enabled_{$site['id']}")
+                    ->label(__('llms.txt aanzetten'))
+                    ->helperText(__('Zet een overzicht van de site voor AI-systemen op :url, met je pagina\'s en hun omschrijving. Alleen publieke pagina\'s die in Google mogen.', ['url' => Sites::url('llms.txt', $site['id'])]))
+                    ->live()
+                    ->columnSpanFull(),
+                Textarea::make("llms_txt_intro_{$site['id']}")
+                    ->label(__('Eigen intro voor llms.txt'))
+                    ->rows(4)
+                    ->maxLength(2000)
+                    ->helperText(__('Komt bovenaan het bestand, onder de omschrijving. Leeg is geen intro.'))
+                    ->visible(fn ($get) => (bool) $get("llms_txt_enabled_{$site['id']}"))
+                    ->dehydratedWhenHidden()
+                    ->columnSpanFull(),
             ];
 
             $tabs[] = Tab::make($site['id'])
@@ -121,7 +136,10 @@ class SEOSettingsPage extends Page
             Customsetting::set('default_meta_data_image', $this->form->getState()["default_meta_data_image_{$site['id']}"], $site['id']);
             Customsetting::set('meta_title_suffix', $this->form->getState()["meta_title_suffix_{$site['id']}"] ?? '', $site['id']);
             Customsetting::set('default_meta_data_description', $this->form->getState()["default_meta_data_description_{$site['id']}"] ?? '', $site['id']);
-            Customsetting::set('seo_check_models', $this->form->getState()['seo_check_models'], $site['id']);
+            Customsetting::set('llms_txt_enabled', (bool) ($this->form->getState()["llms_txt_enabled_{$site['id']}"] ?? false), $site['id']);
+            Customsetting::set('llms_txt_intro', $this->form->getState()["llms_txt_intro_{$site['id']}"] ?? '', $site['id']);
+            // Het veld staat uit (zie form()); zonder ?? gooide opslaan een ErrorException.
+            Customsetting::set('seo_check_models', $this->form->getState()['seo_check_models'] ?? false, $site['id']);
             //            Customsetting::set('force_trailing_slash', $this->form->getState()["force_trailing_slash"], $site['id']);
         }
 

@@ -131,6 +131,10 @@ Route::match(['GET', 'POST'], '/dashed/feedback/{token}/{score}', \Dashed\Dashed
 Route::get('/robots.txt', \Dashed\DashedCore\Controllers\Frontend\RobotsTxtController::class)
     ->name('dashed.frontend.robots');
 
+// Overzicht van de site voor AI-systemen, per site aan te zetten; zie LlmsTxt.
+Route::get('/llms.txt', \Dashed\DashedCore\Controllers\Frontend\LlmsTxtController::class)
+    ->name('dashed.frontend.llms-txt');
+
 Route::fallback([FrontendController::class, 'index'])
     // Als eerste, vóór de sessie: zie RejectNonPageRequests.
     ->middleware(array_merge([\Dashed\DashedCore\Middleware\RejectNonPageRequests::class, 'web', ResponseCache::class, FrontendMiddleware::class, AddLivewireReferrerToFlareMiddleware::class, \Dashed\DashedCore\Middleware\LocaleSessionRedirect::class, LaravelLocalizationRedirectFilter::class, LaravelLocalizationViewPath::class], cms()->builder('frontendMiddlewares')))

@@ -234,4 +234,11 @@ return [
         'nl' => 'Nederlands',
         'en' => 'English',
     ],
+
+    // /llms.txt per site (LlmsTxt). Aan of uit per site bij Instellingen, SEO
+    // (`llms_txt_enabled`, standaard uit); dit zijn alleen de grenzen.
+    'llms_txt' => [
+        'max_links_per_section' => (int) env('DASHED_LLMS_TXT_MAX_LINKS', 50),
+        'cache_seconds' => (int) env('DASHED_LLMS_TXT_CACHE_SECONDS', 3600),
+    ],
 ];
