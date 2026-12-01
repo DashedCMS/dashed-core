@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.134.1 - 2026-12-01
+
+### Fixed
+- Fouten gaan naar Flare op elke site: dashed-core registreert de Flare-callback (`Flare::handles()`) zelf zodra de exception handler er is, ook zonder die regel in `bootstrap/app.php`. Heeft de site hem al (in `bootstrap/app.php` of een eigen `Handler`), dan blijft het bij die ene, dus geen dubbele meldingen. Werkt met spatie/laravel-flare v1 tot v3 (`Classes\FlareReporting`). Zonder `FLARE_KEY` in `.env` blijft Flare stil.
+
 ## v4.134.0 - 2026-12-01
 
 ### Added

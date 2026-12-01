@@ -184,6 +184,9 @@ class DashedCoreServiceProvider extends PackageServiceProvider
      */
     public function packageRegistered()
     {
+        // Errors to Flare on every site, also without Flare::handles() in the site's bootstrap/app.php.
+        \Dashed\DashedCore\Classes\FlareReporting::register($this->app);
+
         // Eigen file-store voor de pagina's van de responsecache als de standaardstore geen tags kent.
         \Dashed\DashedCore\Classes\Caching\ResponseCacheStore::registerStore();
 
