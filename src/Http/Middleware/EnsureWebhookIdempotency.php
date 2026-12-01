@@ -122,6 +122,16 @@ class EnsureWebhookIdempotency
         $status = $response instanceof Response ? $response->getStatusCode() : 200;
         if ($status >= 200 && $status < 300) {
             $log?->markSucceeded();
+        } elseif ($status === 503) {
+            // 503 is de app die zelf zegt: probeer later opnieuw (de exchange
+            // kon de lock op de bestelling niet krijgen). Dan hoort de
+            // herkansing van de PSP gewoon verwerkt te worden en niet als
+            // dubbel met een 204 weggezet. Elke andere fout blijft failed en
+            // wordt alleen met de hand opnieuw afgespeeld.
+            $log?->forceFill([
+                'status' => WebhookLog::STATUS_RECEIVED,
+                'error' => 'HTTP 503, wacht op herkansing',
+            ])->save();
         } else {
             $log?->markFailed("HTTP {$status}");
         }
