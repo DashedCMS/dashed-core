@@ -20,7 +20,10 @@ use Illuminate\Support\Str;
  * die leest gewoon zijn eigen sessiesleutels.
  *
  * Zoektermen gaan bewust niet mee: een zoekterm van gisteren die een lijst
- * stilletjes leeg laat lijken is verwarrender dan opnieuw typen.
+ * stilletjes leeg laat lijken is verwarrender dan opnieuw typen. Om dezelfde
+ * reden gaan datums in filters (start- en einddatum) niet mee: een periode
+ * van vorige week is bij de volgende login altijd verouderd, en een
+ * bestellingenlijst die dan op die periode blijft staan lijkt leeg.
  */
 class TablePreferences
 {
@@ -56,7 +59,7 @@ class TablePreferences
 
         UserTablePreference::query()
             ->where('user_id', $userId)
-            ->get(['key', 'value'])
+            ->get(['id', 'key', 'value'])
             ->each(function (UserTablePreference $preference) use ($session): void {
                 if (! self::isRemembered($preference->key)) {
                     return;
@@ -64,8 +67,15 @@ class TablePreferences
 
                 $sessionKey = self::SESSION_ROOT.'.'.$preference->key;
 
+                $value = self::withoutDates($preference->key, $preference->value);
+
+                // Een oude rij met datums erin wordt meteen opgeschoond.
+                if (json_encode($value) !== json_encode($preference->value)) {
+                    UserTablePreference::query()->whereKey($preference->getKey())->update(['value' => json_encode($value)]);
+                }
+
                 if (! $session->has($sessionKey)) {
-                    $session->put($sessionKey, $preference->value);
+                    $session->put($sessionKey, $value);
                 }
             });
 
@@ -83,11 +93,37 @@ class TablePreferences
             return [];
         }
 
-        return array_filter(
+        $remembered = array_filter(
             $tables,
             fn ($value, $key): bool => is_string($key) && self::isRemembered($key),
             ARRAY_FILTER_USE_BOTH,
         );
+
+        foreach ($remembered as $key => $value) {
+            $remembered[$key] = self::withoutDates($key, $value);
+        }
+
+        return $remembered;
+    }
+
+    /**
+     * Haalt elke datum uit de filterstand van een tabel: een waarde die met
+     * een datum (`2026-11-30`) begint wordt leeg. Andere sleutels gaan
+     * ongewijzigd terug.
+     */
+    public static function withoutDates(string $key, mixed $value): mixed
+    {
+        if (! Str::endsWith($key, '_filters') || ! is_array($value)) {
+            return $value;
+        }
+
+        array_walk_recursive($value, function (&$item): void {
+            if (is_string($item) && preg_match('/^\d{4}-\d{2}-\d{2}/', $item)) {
+                $item = null;
+            }
+        });
+
+        return $value;
     }
 
     /**
