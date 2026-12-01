@@ -2,6 +2,20 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.134.0 - 2026-12-01
+
+### Added
+- `/llms.txt` per site voor AI-systemen, standaard uit (Instellingen, SEO: `llms_txt_enabled`, `llms_txt_intro`). Pakketten melden secties aan via de haak `llmsTxtSections`.
+
+### Fixed
+- Sitemap: een taal met meer dan 10.000 URL's gaat verder in `sitemap-{taal}-2.xml`, het eerste deel houdt zijn naam, oude delen worden opgeruimd. x-default wijst naar de standaardtaal zoals in de head, en de talen komen van de actieve site.
+- Pagina 2 en verder van een overzicht krijgt een eigen titel (`Titel - Pagina 2`, vertaalbaar) en hreflang met `?page=N`; de 404-titel is vertaald.
+- Opslaan op het SEO-scherm gaf een ErrorException.
+- UrlGuard weigert IPv6-vormen met een verpakt IPv4-adres; de lege koppelingenpagina toetst op de superadmin-vlag.
+- Toegankelijkheid: leesbare huisstijlkleur en zichtbare focus op de losse foutpagina's, en labels, foutmeldingen, skiplink, menuknop en landmarks in de starttemplates.
+- Webhooks: een melding die met 503 terugkwam wordt bij de herkansing van de PSP verwerkt in plaats van met een 204 weggezet.
+- Tabelvoorkeuren onthouden geen datums in filters meer; oude opgeslagen datums worden bij het terugzetten gewist.
+
 ## v4.133.0 - 2026-11-30
 
 ### Added
