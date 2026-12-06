@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.134.2 - 2026-12-06
+
+### Fixed
+- Foutpagina's: een 404 op een url met een slash aan het eind (zoals `/storage/app/x/`) liet `$favicon` ongedefinieerd, waardoor elke themed foutpagina faalde en gemeld werd. De frontendvariabelen worden nu gedeeld vanaf de url zonder slash.
+
 ## v4.134.1 - 2026-12-01
 
 ### Fixed

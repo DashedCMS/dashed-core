@@ -9,13 +9,13 @@ use Dashed\DashedCore\Classes\Sites;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ViewErrorBag;
 use Dashed\DashedCore\Mail\MailBranding;
-use Dashed\DashedCore\Classes\Accessibility\ColorContrast;
 use Dashed\DashedCore\Models\Customsetting;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Dashed\DashedCore\Middleware\FrontendMiddleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Dashed\DashedCore\Classes\Accessibility\ColorContrast;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
@@ -161,6 +161,16 @@ class ErrorPageRenderer
     {
         if (array_key_exists('favicon', View::getShared())) {
             return;
+        }
+
+        // FrontendMiddleware redirects a URI with a trailing slash before it shares anything.
+        // A 404 on such a URL (scanners hit /storage/app/... all day) then left $favicon undefined
+        // and every themed error page failed and got reported. Share from the slash-less URI.
+        $uri = $request->getRequestUri();
+        if (preg_match('/.+\/$/', $uri)) {
+            $request = $request->duplicate(null, null, null, null, null, array_merge($request->server->all(), [
+                'REQUEST_URI' => rtrim($uri, '/') ?: '/',
+            ]));
         }
 
         app(FrontendMiddleware::class)->handle($request, fn () => null);
