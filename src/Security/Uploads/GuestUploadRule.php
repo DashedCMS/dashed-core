@@ -19,7 +19,7 @@ class GuestUploadRule
     public const RULE = 'dashed_guest_upload';
 
     /** Formaten die finfo niet altijd herkent; die mogen op naam door als de inhoud onbekend is. */
-    public const UNSNIFFABLE_EXTENSIONS = ['heic', 'heif', 'avif', 'stl', 'obj'];
+    public const UNSNIFFABLE_EXTENSIONS = ['heic', 'heif', 'avif', 'stl', 'obj', 'glb'];
 
     public static function register(): void
     {

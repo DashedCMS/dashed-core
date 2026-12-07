@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.135.0 - 2026-12-07
+
+### Added
+- Gastuploads en privé-opslag: GLB (`model/gltf-binary`) wordt geaccepteerd en als download geserveerd (extensie op naam als finfo `bin` meldt).
+
 ## v4.134.5 - 2026-12-07
 
 ### Fixed

@@ -48,6 +48,7 @@ class PrivateUploads
         'stl' => 'model/stl',
         'obj' => 'model/obj',
         '3mf' => 'model/3mf',
+        'glb' => 'model/gltf-binary',
     ];
 
     /** Mag de browser tonen; de rest wordt altijd als download geserveerd. */
@@ -204,7 +205,7 @@ class PrivateUploads
         // finfo kent heic/avif/csv niet altijd; dan telt de naam, mits die op de lijst staat.
         if ($extension === '' || $extension === 'bin' || $extension === 'txt') {
             $client = strtolower((string) $file->getClientOriginalExtension());
-            if (in_array($client, ['heic', 'heif', 'avif', 'csv', 'txt', 'stl', 'obj'], true)) {
+            if (in_array($client, ['heic', 'heif', 'avif', 'csv', 'txt', 'stl', 'obj', 'glb'], true)) {
                 $extension = $client;
             }
         }

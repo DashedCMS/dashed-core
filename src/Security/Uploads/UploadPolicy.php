@@ -29,7 +29,7 @@ class UploadPolicy
 
     public const MODE_ENFORCE = 'enforce';
 
-    public const DEFAULT_GUEST_MIMES = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'stl', 'obj', '3mf'];
+    public const DEFAULT_GUEST_MIMES = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'stl', 'obj', '3mf', 'glb'];
 
     /** Nooit voor gasten, ook niet in modus log: kan in een browser script draaien of is uitvoerbaar. */
     public const DEFAULT_GUEST_BLOCKED_EXTENSIONS = [
