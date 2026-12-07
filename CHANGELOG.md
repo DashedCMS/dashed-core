@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.134.3 - 2026-12-07
+
+### Fixed
+- Gastuploads: STL (binair en ASCII), OBJ en 3MF worden niet meer geweigerd als onbekend bestandstype (finfo meldt `bin`, `text/plain` of `zip`). De drie extensies staan nu in de standaard `guest_mimes`; `svg`, `html` en servercode blijven geblokkeerd.
+
 ## v4.134.2 - 2026-12-06
 
 ### Fixed

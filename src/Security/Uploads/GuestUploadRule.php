@@ -19,7 +19,7 @@ class GuestUploadRule
     public const RULE = 'dashed_guest_upload';
 
     /** Formaten die finfo niet altijd herkent; die mogen op naam door als de inhoud onbekend is. */
-    public const UNSNIFFABLE_EXTENSIONS = ['heic', 'heif', 'avif'];
+    public const UNSNIFFABLE_EXTENSIONS = ['heic', 'heif', 'avif', 'stl', 'obj'];
 
     public static function register(): void
     {
@@ -50,6 +50,11 @@ class GuestUploadRule
         $guessedExtension = strtolower((string) $file->guessExtension());
         $mimeType = strtolower((string) $file->getMimeType());
 
+        // 3MF is een zip-container: finfo meldt "zip". Op naam als 3mf behandelen.
+        if ($clientExtension === '3mf' && $guessedExtension === 'zip') {
+            $guessedExtension = '3mf';
+        }
+
         $context = [
             'client_extension' => mb_substr($clientExtension, 0, 20),
             'guessed_extension' => $guessedExtension,
@@ -71,6 +76,11 @@ class GuestUploadRule
         // heic/heif/avif mogen op naam door, omdat finfo die niet altijd kent.
         // Een als .png vermomd onbekend bestand kwam hier vroeger doorheen.
         $unknownContent = in_array($guessedExtension, ['', 'bin'], true) || $mimeType === 'application/octet-stream';
+
+        // ASCII-STL en OBJ zijn platte tekst: finfo meldt text/plain. Op naam toelaten.
+        if (in_array($clientExtension, ['stl', 'obj'], true) && ($mimeType === 'text/plain' || $guessedExtension === 'txt')) {
+            $unknownContent = true;
+        }
         if ($clientExtension === 'bin' || ($unknownContent && ! in_array($clientExtension, static::UNSNIFFABLE_EXTENSIONS, true))) {
             UploadAbuseMonitor::record(UploadAbuseMonitor::REASON_BLOCKED_TYPE, $context);
 

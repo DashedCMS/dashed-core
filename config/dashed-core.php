@@ -132,7 +132,7 @@ return [
     // relatief aan storage/app.
     'uploads' => [
         'guard_mode' => env('DASHED_UPLOAD_GUARD', 'log'),
-        'guest_mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'pdf', 'doc', 'docx', 'xls', 'xlsx'],
+        'guest_mimes' => \Dashed\DashedCore\Security\Uploads\UploadPolicy::DEFAULT_GUEST_MIMES,
         'guest_blocked_extensions' => \Dashed\DashedCore\Security\Uploads\UploadPolicy::DEFAULT_GUEST_BLOCKED_EXTENSIONS,
         'guest_max_kb' => null,
         // Componenten zonder AcceptsGuestUploads die gasten toch mogen gebruiken (class-names).
