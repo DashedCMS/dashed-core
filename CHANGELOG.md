@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.134.4 - 2026-12-07
+
+### Fixed
+- Privé-opslag van gastuploads (`PrivateUploads`): STL, OBJ en 3MF worden opgeslagen (extensie op naam als finfo `bin`, `txt` of `zip` meldt) en als download geserveerd.
+
 ## v4.134.3 - 2026-12-07
 
 ### Fixed

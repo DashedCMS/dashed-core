@@ -45,6 +45,9 @@ class PrivateUploads
         'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'csv' => 'text/csv',
         'txt' => 'text/plain',
+        'stl' => 'model/stl',
+        'obj' => 'model/obj',
+        '3mf' => 'model/3mf',
     ];
 
     /** Mag de browser tonen; de rest wordt altijd als download geserveerd. */
@@ -201,9 +204,14 @@ class PrivateUploads
         // finfo kent heic/avif/csv niet altijd; dan telt de naam, mits die op de lijst staat.
         if ($extension === '' || $extension === 'bin' || $extension === 'txt') {
             $client = strtolower((string) $file->getClientOriginalExtension());
-            if (in_array($client, ['heic', 'heif', 'avif', 'csv', 'txt'], true)) {
+            if (in_array($client, ['heic', 'heif', 'avif', 'csv', 'txt', 'stl', 'obj'], true)) {
                 $extension = $client;
             }
+        }
+
+        // 3MF is een zip-container: finfo meldt "zip".
+        if ($extension === 'zip' && strtolower((string) $file->getClientOriginalExtension()) === '3mf') {
+            $extension = '3mf';
         }
 
         return array_key_exists($extension, static::CONTENT_TYPES) ? $extension : null;
