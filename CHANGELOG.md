@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.134.5 - 2026-12-07
+
+### Fixed
+- S3-disk `dashed` (DO Spaces): `Storage::exists()` doet alleen nog een HEAD en geen `ListObjectsV2`-fallback meer voor ontbrekende bestanden. Die list-aanroep bleef op Spaces hangen, waardoor order-, factuur- en pakbonpagina's 20s+ duurden en php-fpm volliep. Uitzetten kan met `head_only_exists => false` op de disk, andere S3-disks kunnen het aanzetten met `true`.
+
 ## v4.134.4 - 2026-12-07
 
 ### Fixed

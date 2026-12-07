@@ -225,8 +225,34 @@ class DashedCoreServiceProvider extends PackageServiceProvider
         });
     }
 
+    /**
+     * Storage::exists() on S3 falls back to a ListObjectsV2 for missing files, which can
+     * hang on DO Spaces. The dashed disk gets a HEAD-only exists() (opt out with
+     * `head_only_exists => false` on the disk); other S3 disks can opt in with `true`.
+     */
+    protected function registerHeadOnlyS3Driver(): void
+    {
+        $disk = config('filesystems.disks.dashed');
+
+        if (is_array($disk) && ($disk['driver'] ?? null) === 's3' && ! array_key_exists('head_only_exists', $disk)) {
+            config(['filesystems.disks.dashed.head_only_exists' => true]);
+        }
+
+        \Illuminate\Support\Facades\Storage::extend('s3', function ($app, array $config) {
+            $adapter = $app['filesystem']->createS3Driver($config);
+
+            if (! ($config['head_only_exists'] ?? false)) {
+                return $adapter;
+            }
+
+            return new \Dashed\DashedCore\Filesystem\HeadOnlyS3Adapter($adapter->getDriver(), $adapter->getAdapter(), $adapter->getConfig(), $adapter->getClient());
+        });
+    }
+
     public function packageBooted()
     {
+        $this->registerHeadOnlyS3Driver();
+
         // Menu per beheerder sorteren (vastgepind, dan meest gebruikt). In de
         // boot en niet in register(), zodat deze binding na die van Filament
         // komt, ongeacht de volgorde waarin de providers registreren.
