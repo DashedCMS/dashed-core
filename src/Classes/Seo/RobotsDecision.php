@@ -78,7 +78,15 @@ class RobotsDecision
      */
     protected static function hasFilterQuery(Request $request): bool
     {
-        parse_str((string) $request->server->get('QUERY_STRING', ''), $query);
+        $queryString = (string) $request->server->get('QUERY_STRING', '');
+
+        // Bots sturen soms duizenden parameters mee; parse_str() gooit dan een
+        // warning boven max_input_vars. Zo'n URL is nooit een gewone pagina.
+        if (substr_count($queryString, '&') >= 900) {
+            return true;
+        }
+
+        parse_str($queryString, $query);
 
         foreach (self::QUERY_KEYS as $key) {
             $value = $query[$key] ?? null;

@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.135.1 - 2026-12-09
+
+### Fixed
+- `RobotsDecision`: een query-string met 900 of meer parameters (bots) gooide een `parse_str()`-warning boven `max_input_vars`; zo'n URL krijgt nu noindex zonder te parsen.
+
 ## v4.135.0 - 2026-12-07
 
 ### Added
