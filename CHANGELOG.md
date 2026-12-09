@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.135.2 - 2026-12-09
+
+### Fixed
+- De homepage kreeg `noindex, follow` en verdween uit de sitemap als hij in de instellingen als account-, login-, zoek-, wachtwoord- of 404-pagina was gekozen (`RobotsDecision::isRegisteredNoindexPage()`). De homepage telt daar niet meer mee.
+
 ## v4.135.1 - 2026-12-09
 
 ### Fixed

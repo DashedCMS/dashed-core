@@ -142,6 +142,11 @@ class RobotsDecision
             return false;
         }
 
+        // De homepage blijft altijd indexeerbaar, ook als hij per ongeluk als account-, login- of 404-pagina is aangewezen.
+        if ((bool) ($model->is_home ?? false)) {
+            return false;
+        }
+
         foreach (cms()->builder('noindexPageSettings') as $setting) {
             $pageId = Customsetting::get($setting, $siteId);
 
