@@ -47,12 +47,23 @@ class GooglePlacesKeyCheck
         $siteName = (string) Customsetting::get('site_name');
         $subject = 'Actie nodig: vernieuw de Google Maps Places key van ' . ($siteName ?: 'je website');
 
-        $sites = implode('; ', array_map(fn (array $row) => $row['site'] . ($row['error'] ? ' (Google meldt: ' . $row['error'] . ')' : ''), $outdated));
+        $sites = implode('; ', array_map(fn (array $row) => e($row['site']) . ($row['error'] ? ' (Google meldt: ' . e($row['error']) . ')' : ''), $outdated));
+        $settingsUrl = rescue(fn () => \Dashed\DashedCore\Filament\Pages\Settings\GeneralSettingsPage::getUrl(), url('/dashed'), report: false);
+        $link = fn (string $url, string $label) => '<a href="' . e($url) . '">' . e($label) . '</a>';
+
         $content = 'De Google Maps Places key van deze website werkt niet op de nieuwe "Places API (New)" van Google. '
             . 'Google zet de oude Places API uit; zonder nieuwe key worden het cijfer en het aantal Google-reviews op de website niet meer bijgewerkt. '
-            . 'Het gaat om: ' . $sites . '. '
-            . 'Wat te doen: log in op het CMS, ga naar Instellingen, Algemeen en klik bij "Google Maps Places key" op "Verkrijg een key". '
-            . 'Daar staan de stappen en de links naar Google Cloud. Controleer het daarna met de knop "Test reviews syncen".';
+            . 'Het gaat om: ' . $sites . '.</p>'
+            . '<p><strong>Zo maak je een nieuwe key aan:</strong></p>'
+            . '<ol>'
+            . '<li>Open de ' . $link(GooglePlaces::CONSOLE_LIBRARY_URL, 'Places API (New) in Google Cloud') . ', kies bovenaan het project van deze website (of maak er een aan) en klik op Enable.</li>'
+            . '<li>Google vraagt om een betaalaccount bij het project. Zonder ' . $link(GooglePlaces::CONSOLE_BILLING_URL, 'billing') . ' weigert de API elk verzoek. Het ophalen van reviews valt ruim binnen het gratis maandtegoed.</li>'
+            . '<li>Ga naar ' . $link(GooglePlaces::CONSOLE_CREDENTIALS_URL, 'Credentials') . ', klik op Create credentials en kies API key.</li>'
+            . '<li>Kies bij API restrictions alleen Places API (New). Laat Application restrictions op None staan (of kies "IP addresses" met het IP-adres van de server). Met "Websites" werkt de key niet.</li>'
+            . '<li>Kopieer de key en plak hem in het CMS bij ' . $link($settingsUrl, 'Instellingen, Algemeen') . ' in het veld "Google Maps Places key". Sla daarna op.</li>'
+            . '<li>Klik in het CMS op "Test reviews syncen" om te controleren of het werkt.</li>'
+            . '</ol>'
+            . '<p>Meer uitleg van Google: ' . $link(GooglePlaces::DOCS_URL, 'een API key aanmaken') . '.';
 
         // Geen superadmin of ingesteld adres: dan naar het algemene adres van de site.
         $recipients = SecurityAlerts::recipients() ?: array_filter([(string) Customsetting::get('site_to_email')]);

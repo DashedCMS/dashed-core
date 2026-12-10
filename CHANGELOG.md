@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.135.3 - 2026-12-10
+
+### Fixed
+- De mail "vernieuw de Google Maps Places key" bevat nu de stappen met links naar Google Cloud en een link naar Instellingen, Algemeen in het CMS, in plaats van alleen een verwijzing naar de knop "Verkrijg een key".
+
 ## v4.135.2 - 2026-12-09
 
 ### Fixed
