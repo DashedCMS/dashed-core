@@ -12,7 +12,7 @@ class UrlHistory extends Model
     public static function booted()
     {
         static::saving(function ($urlHistory) {
-            $urlHistory->url = str($urlHistory->url)->replace(url('/'), '')->toString();
+            $urlHistory->url = str(\Dashed\DashedCore\Classes\LocaleUrl::path((string) $urlHistory->url))->replace(url('/'), '')->toString();
         });
     }
 

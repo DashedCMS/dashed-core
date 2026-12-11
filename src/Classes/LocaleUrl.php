@@ -84,6 +84,36 @@ class LocaleUrl
         return rtrim($origin, '/') . '/' . ltrim((string) $stripped, '/');
     }
 
+    /**
+     * Het deel van een URL na de host (pad en query). Een relatief pad blijft
+     * zoals het is. Redirects en de URL-geschiedenis bewaren alleen dit deel:
+     * een absolute URL op het Duitse domein zou nooit matchen op een verzoek.
+     */
+    public static function path(string $url): string
+    {
+        if (! preg_match('#^(https?:)?//#i', $url)) {
+            return $url;
+        }
+
+        $parts = parse_url($url);
+        $path = ($parts['path'] ?? '') === '' ? '/' : $parts['path'];
+
+        return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
+    }
+
+    /**
+     * Sleutelstuk voor caches met een URL erin. getUrl() geeft een pad op het
+     * domein van de taal zelf en een absolute URL op een ander domein, en
+     * buiten een verzoek (queue, scheduler) altijd de absolute vorm. Zonder
+     * dit stuk in de sleutel bepaalt wie de cache het eerst vult wat de rest krijgt.
+     */
+    public static function cacheScope(): string
+    {
+        $host = app()->runningInConsole() ? '' : (app(SiteContext::class)->ensureResolved()->host ?? '');
+
+        return $host === '' ? 'cli' : $host;
+    }
+
     public static function hasOwnDomain(string $locale): bool
     {
         return app(SiteLocaleDomains::class)->originFor($locale) !== null;

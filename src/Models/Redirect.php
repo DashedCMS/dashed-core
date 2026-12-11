@@ -210,7 +210,7 @@ class Redirect extends Model
     public static function handleSlugChangeForFilamentModel($record, string $locale, string $newSlug)
     {
         app()->setLocale($locale);
-        $oldUrl = str($record->getUrl())->replace(url('/'), '')->toString();
+        $oldUrl = str(\Dashed\DashedCore\Classes\LocaleUrl::path((string) $record->getUrl()))->replace(url('/'), '')->toString();
         $newUrl = str($oldUrl)->replace($record->getTranslation('slug', $locale), $newSlug)->toString();
         self::handleSlugChange($oldUrl, $newUrl);
     }

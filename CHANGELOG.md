@@ -2,6 +2,14 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.139.0 - 2026-12-11
+
+### Fixed
+- Redirects en de URL-geschiedenis bewaren alleen pad en query (`LocaleUrl::path()`): een slugwijziging op een taal met eigen domein maakte een redirect met een absolute URL die nooit matchte.
+
+### Added
+- `LocaleUrl::cacheScope()`: sleutelstuk voor caches met een URL erin, zodat het domein meetelt.
+
 ## v4.138.0 - 2026-12-11
 
 ### Changed
