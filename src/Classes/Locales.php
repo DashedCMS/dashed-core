@@ -11,7 +11,7 @@ class Locales
     {
         $locales = [];
 
-        foreach (cms()->builder('sites') as $site) {
+        foreach (Sites::getSites() as $site) {
             foreach ($site['locales'] as $locale) {
                 if (! in_array($locale, $locales)) {
                     $locales[] = $locale;
@@ -42,7 +42,7 @@ class Locales
             $site = Sites::getActive();
         }
 
-        $activeLocales = collect(cms()->builder('sites'))->where('id', $site)->first();
+        $activeLocales = collect(Sites::getSites())->where('id', $site)->first();
 
         $allLocales = \Dashed\LaravelLocalization\Facades\LaravelLocalization::getLocalesOrder();
         $locales = [];

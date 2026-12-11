@@ -7,10 +7,22 @@ use Dashed\DashedCore\Models\Customsetting;
 
 class Sites
 {
+    /** Een site die tijdelijk boven de host gaat, bijvoorbeeld de kassa met een eigen site. */
+    protected static ?string $forcedActive = null;
+
+    public static function forceActive(?string $siteId): void
+    {
+        self::$forcedActive = ($siteId !== null && $siteId !== '' && self::exists($siteId)) ? $siteId : null;
+    }
+
     public static function getActive()
     {
-        if (! count(cms()->builder('sites'))) {
+        if (! count(self::getSites())) {
             return '';
+        }
+
+        if (self::$forcedActive !== null) {
+            return self::$forcedActive;
         }
 
         // 1. De host van dit verzoek (dashed__site_domains).
@@ -30,7 +42,7 @@ class Sites
             }
         }
 
-        return cms()->builder('sites')[0]['id'];
+        return self::getSites()[0]['id'];
     }
 
     protected static function isSiteId($id): bool
@@ -40,7 +52,7 @@ class Sites
 
     public static function exists($id): bool
     {
-        foreach (cms()->builder('sites') as $site) {
+        foreach (self::getSites() as $site) {
             if ((string) $site['id'] === (string) $id) {
                 return true;
             }
@@ -51,7 +63,8 @@ class Sites
 
     public static function getSites()
     {
-        return cms()->builder('sites');
+        // Sites uit code, samengevoegd met die uit het CMS (dashed__sites).
+        return SiteRegistry::merge(cms()->builder('sites'));
     }
 
     public static function getAmountOfSites()
@@ -61,7 +74,7 @@ class Sites
 
     public static function getFirstSite()
     {
-        return cms()->builder('sites')[0];
+        return self::getSites()[0];
     }
 
     public static function get($siteId = null)

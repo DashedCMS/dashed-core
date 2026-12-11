@@ -84,6 +84,7 @@ class DashedCorePlugin implements Plugin
                 \Dashed\DashedCore\Filament\Pages\Settings\AbTestSettingsPage::class,
                 \Dashed\DashedCore\Filament\Pages\Settings\SecurityCheckPage::class,
                 \Dashed\DashedCore\Filament\Pages\Settings\DomainsSettingsPage::class,
+                \Dashed\DashedCore\Filament\Pages\Settings\SitesSettingsPage::class,
                 \Dashed\DashedCore\Filament\Pages\Settings\SystemStatusPage::class,
                 \Dashed\DashedCore\Filament\Pages\Settings\EmailSuppressionsPage::class,
                 SearchSettingsPage::class,

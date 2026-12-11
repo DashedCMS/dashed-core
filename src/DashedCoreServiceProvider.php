@@ -2450,6 +2450,7 @@ MARKDOWN,
         cms()->registerSettingsPage(AccountSettingsPage::class, 'Account', 'user', 'Account instellingen van de website');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\AbTestSettingsPage::class, 'A/B-tests', 'beaker', 'Varianten van blokken tegen elkaar testen');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\DomainsSettingsPage::class, 'Domeinen', 'globe-alt', 'Welk domein bij welke site en taal hoort');
+        cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\SitesSettingsPage::class, 'Sites', 'building-storefront', 'Sites aanmaken en welke talen ze hebben');
         cms()->registerSettingsPage(SecuritySettingsPage::class, 'Beveiliging', 'shield-check', 'IP-beperking, automatisch uitloggen, beveiligingsmeldingen en verzoeklimieten');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\SecurityCheckPage::class, 'Beveiligingscheck', 'shield-exclamation', 'Wat er aan beveiliging aan of uit staat op deze installatie');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\SystemStatusPage::class, 'Systeemstatus', 'heart', 'Scheduler, wachtrij, migraties en productie-instellingen');
