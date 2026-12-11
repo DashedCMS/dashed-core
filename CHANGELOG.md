@@ -2,6 +2,16 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.137.0 - 2026-12-11
+
+### Added
+- Sites aanmaken, hernoemen, talen kiezen en uitzetten in het CMS (Instellingen, Sites, `dashed__sites`); sites uit code blijven de basis en worden samengevoegd via `SiteRegistry`.
+- `Sites::forceActive()` voor een tijdelijke site boven de host (de kassa).
+- E-mailhuisstijl en meldingen (Telegram, samenvattingen) per site, en `EmailRenderer`, `SummaryMail` en `TelegramChannel` accepteren een site.
+
+### Changed
+- `Sites` en `Locales` lezen de sites via `SiteRegistry`.
+
 ## v4.136.1 - 2026-12-11
 
 ### Fixed
