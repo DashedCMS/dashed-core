@@ -2,6 +2,20 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.136.0 - 2026-12-11
+
+### Added
+- Een eigen domein per taal of per site, met één beheer (Instellingen, Domeinen, alleen superadmin). De site en taal volgen de host; een taal met een eigen domein toont geen prefix in het pad en `/nl/pad` gaat met een 301 naar het domein van die taal. Zonder rijen verandert er niets. Zie `docs/claude/domeinen.md` in de monorepo.
+- Sitemap, `robots.txt`, paginacache, bedrijfsschema, canonical, hreflang en mail-URL's per host; `TrustedHosts` laat de hosts uit `dashed__site_domains` toe.
+- `Sites::withOrderOrigin()` voor links naar de betaalprovider en de klant op het domein van de bestelling.
+- Beveiligingscheck-rij "Eigen domeinen" met een waarschuwing als `SESSION_DOMAIN` gevuld is.
+
+### Fixed
+- `Sites::getActive()` negeerde `DASHED_SITE_ID` (las `dashed_site_id` in plaats van `site_id`).
+- De taalwisselaar zonder model geeft het domein van de doeltaal in plaats van een prefix.
+
+Migratie: `dashed__site_domains`.
+
 ## v4.135.3 - 2026-12-10
 
 ### Fixed
