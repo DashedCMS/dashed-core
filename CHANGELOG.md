@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.136.1 - 2026-12-11
+
+### Fixed
+- Engelse vertalingen en sleutels van het scherm Domeinen en de Beveiligingscheck-rij "Eigen domeinen" in `resources/lang`.
+
 ## v4.136.0 - 2026-12-11
 
 ### Added
