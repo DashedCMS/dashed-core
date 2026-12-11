@@ -31,30 +31,21 @@ class SummaryMail extends Mailable
         public User $user,
         public array $sections,
         public SummaryPeriod $period,
+        public ?string $siteId = null,
     ) {
     }
 
     public function build(): self
     {
-        $siteName = (string) (Customsetting::get('site_name') ?: config('app.name', 'Site'));
-        $siteUrl = (string) (Customsetting::get('site_url') ?: config('app.url'));
-
-        $primaryColor = Customsetting::get('mail_primary_color') ?: '#A0131C';
-        $textColor = Customsetting::get('mail_text_color', null, '#ffffff');
-        $backgroundColor = Customsetting::get('mail_background_color', null, '#f3f4f6');
-        $footerText = Customsetting::get('mail_footer_text');
-
-        $showLogo = (bool) Customsetting::get('mail_show_logo', null, 1);
-        $showSiteName = (bool) Customsetting::get('mail_show_site_name', null, 1);
-
-        $siteLogo = null;
-        if ($showLogo && function_exists('mediaHelper')) {
-            $logoId = Customsetting::get('mail_logo') ?: Customsetting::get('site_logo');
-            if ($logoId) {
-                $media = mediaHelper()->getSingleMedia($logoId);
-                $siteLogo = $media->url ?? null;
-            }
-        }
+        $branding = MailBranding::for($this->siteId);
+        $siteName = $branding['siteName'] ?: 'Site';
+        $siteUrl = $branding['siteUrl'];
+        $primaryColor = $branding['primaryColor'];
+        $textColor = $branding['textColor'];
+        $backgroundColor = $branding['backgroundColor'];
+        $footerText = $branding['footerText'];
+        $showSiteName = $branding['showSiteName'];
+        $siteLogo = $branding['siteLogo'];
 
         $context = [
             'primaryColor' => $primaryColor,
@@ -114,7 +105,7 @@ class SummaryMail extends Mailable
             ':periodLabel:' => $this->period->label,
         ]);
 
-        $fromEmail = Customsetting::get('site_from_email') ?: null;
+        $fromEmail = Customsetting::get('site_from_email', $this->siteId) ?: null;
 
         $mail = $this
             ->subject($subject)

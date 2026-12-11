@@ -10,11 +10,17 @@ use Dashed\DashedCore\Mail\Exceptions\EmptyEmailTemplateException;
 
 class EmailRenderer
 {
-    public function render(EmailTemplate $template, array $context = [], ?string $locale = null): string
+    /**
+     * @param  string|null  $siteId  De site waarvan de huisstijl gebruikt wordt. Zonder
+     *                               waarde: de site van de bestelling in $context (`order`)
+     *                               of `siteId` in $context, anders de actieve site.
+     */
+    public function render(EmailTemplate $template, array $context = [], ?string $locale = null, ?string $siteId = null): string
     {
         $locale ??= app()->getLocale();
+        $siteId ??= $this->siteIdFromContext($context);
 
-        return $this->withLocale($locale, function () use ($template, $context, $locale) {
+        return $this->withLocale($locale, function () use ($template, $context, $locale, $siteId) {
             $blocks = $template->getTranslation('blocks', $locale, useFallbackLocale: true) ?? [];
             $subject = $template->getTranslation('subject', $locale, useFallbackLocale: true);
 
@@ -29,11 +35,12 @@ class EmailRenderer
                 ? \Dashed\DashedTranslations\Models\Translation::get('primary-color-code', 'emails', '#A0131C')
                 : '#A0131C';
 
-            $primaryColor = Customsetting::get('mail_primary_color') ?: $translationPrimaryColor;
-            $textColor = Customsetting::get('mail_text_color', null, '#ffffff');
-            $backgroundColor = Customsetting::get('mail_background_color', null, '#f3f4f6');
-            $footerText = Customsetting::get('mail_footer_text');
-            $siteName = Customsetting::get('site_name');
+            $branding = MailBranding::for($siteId);
+            $primaryColor = Customsetting::get('mail_primary_color', $siteId) ?: $translationPrimaryColor;
+            $textColor = $branding['textColor'];
+            $backgroundColor = $branding['backgroundColor'];
+            $footerText = $branding['footerText'];
+            $siteName = Customsetting::get('site_name', $siteId);
 
             $context = array_merge([
                 'primaryColor' => $primaryColor,
@@ -56,16 +63,9 @@ class EmailRenderer
                 $renderedBlocks[] = $class::render($data, $context);
             }
 
-            $showLogo = (bool) Customsetting::get('mail_show_logo', null, 1);
-            $showSiteName = (bool) Customsetting::get('mail_show_site_name', null, 1);
-
-            $siteLogo = null;
-            if ($showLogo) {
-                $logoId = Customsetting::get('mail_logo') ?: Customsetting::get('site_logo');
-                $siteLogo = $logoId ? (mediaHelper()->getSingleMedia($logoId)->url ?? '') : null;
-            }
-
-            $siteUrl = Customsetting::get('site_url') ?: config('app.url');
+            $showSiteName = $branding['showSiteName'];
+            $siteLogo = $branding['siteLogo'];
+            $siteUrl = Customsetting::get('site_url', $siteId) ?: config('app.url');
 
             return view('dashed-core::emails.layout', [
                 'blocks' => $renderedBlocks,
@@ -79,6 +79,20 @@ class EmailRenderer
                 'footerText' => $footerText,
             ])->render();
         });
+    }
+
+    private function siteIdFromContext(array $context): ?string
+    {
+        if (! empty($context['siteId']) && is_scalar($context['siteId'])) {
+            return (string) $context['siteId'];
+        }
+
+        $order = $context['order'] ?? null;
+        if (is_object($order) && ! empty($order->site_id)) {
+            return (string) $order->site_id;
+        }
+
+        return null;
     }
 
     public function renderSubject(EmailTemplate $template, array $context = [], ?string $locale = null): string

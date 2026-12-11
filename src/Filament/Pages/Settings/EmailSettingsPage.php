@@ -9,7 +9,9 @@ use Dashed\DashedCore\Classes\Sites;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Schemas\Contracts\HasSchemas;
 use Dashed\DashedCore\Models\Customsetting;
@@ -38,48 +40,65 @@ class EmailSettingsPage extends Page implements HasSchemas
             ? \Dashed\DashedTranslations\Models\Translation::get('primary-color-code', 'emails', '#A0131C')
             : '#A0131C';
 
-        $this->form->fill([
-            'mail_show_logo' => (bool) Customsetting::get('mail_show_logo', null, 1),
-            'mail_logo' => Customsetting::get('mail_logo'),
-            'mail_show_site_name' => (bool) Customsetting::get('mail_show_site_name', null, 1),
-            'mail_primary_color' => Customsetting::get('mail_primary_color') ?: $defaultPrimary,
-            'mail_text_color' => Customsetting::get('mail_text_color', null, '#ffffff'),
-            'mail_background_color' => Customsetting::get('mail_background_color', null, '#f3f4f6'),
-            'mail_footer_text' => Customsetting::get('mail_footer_text'),
-        ]);
+        $data = [];
+
+        foreach (Sites::getSites() as $site) {
+            $id = $site['id'];
+            $data["mail_show_logo_{$id}"] = (bool) Customsetting::get('mail_show_logo', $id, 1);
+            $data["mail_logo_{$id}"] = Customsetting::get('mail_logo', $id);
+            $data["mail_show_site_name_{$id}"] = (bool) Customsetting::get('mail_show_site_name', $id, 1);
+            $data["mail_primary_color_{$id}"] = Customsetting::get('mail_primary_color', $id) ?: $defaultPrimary;
+            $data["mail_text_color_{$id}"] = Customsetting::get('mail_text_color', $id, '#ffffff');
+            $data["mail_background_color_{$id}"] = Customsetting::get('mail_background_color', $id, '#f3f4f6');
+            $data["mail_footer_text_{$id}"] = Customsetting::get('mail_footer_text', $id);
+        }
+
+        $this->form->fill($data);
     }
 
     public function form(Schema $schema): Schema
     {
+        $tabs = [];
+
+        foreach (Sites::getSites() as $site) {
+            $id = $site['id'];
+
+            $tabs[] = Tab::make($id)
+                ->label(ucfirst($site['name']))
+                ->schema([
+                Toggle::make("mail_show_logo_{$id}")
+                    ->label(__('Toon logo in e-mails'))
+                    ->helperText(__('Zet uit als er geen afbeelding in de header getoond moet worden.'))
+                    ->default(true)
+                    ->live(),
+                mediaHelper()->field("mail_logo_{$id}", 'Logo', false, false, true)
+                    ->helperText(__('Laat leeg om het logo uit de algemene instellingen te gebruiken.'))
+                    ->visible(fn (Get $get) => (bool) $get("mail_show_logo_{$id}")),
+                Toggle::make("mail_show_site_name_{$id}")
+                    ->label(__('Toon sitenaam als er geen logo is'))
+                    ->helperText(__('Als er geen logo getoond wordt, wordt de sitenaam getoond in de header.'))
+                    ->default(true)
+                    ->visible(fn (Get $get) => ! (bool) $get("mail_show_logo_{$id}")),
+                ColorPicker::make("mail_primary_color_{$id}")
+                    ->label(__('Primaire kleur'))
+                    ->helperText(__('Wordt gebruikt voor de bovenbalk en knoppen in e-mails.'))
+                    ->required(),
+                ColorPicker::make("mail_text_color_{$id}")
+                    ->label(__('Tekstkleur op primaire kleur'))
+                    ->helperText(__('Kleur van tekst die op de primaire kleur staat (bijv. in de header of op knoppen).'))
+                    ->required(),
+                ColorPicker::make("mail_background_color_{$id}")
+                    ->label(__('Achtergrondkleur'))
+                    ->helperText(__('Achtergrondkleur rond de e-mail container.'))
+                    ->required(),
+                TextInput::make("mail_footer_text_{$id}")
+                    ->label(__('Footer tekst'))
+                    ->helperText(__('Laat leeg om automatisch "© jaar sitenaam" te gebruiken.')),
+                ]);
+        }
+
         return $schema->schema([
-            Toggle::make('mail_show_logo')
-                ->label(__('Toon logo in e-mails'))
-                ->helperText(__('Zet uit als er geen afbeelding in de header getoond moet worden.'))
-                ->default(true)
-                ->live(),
-            mediaHelper()->field('mail_logo', 'Logo', false, false, true)
-                ->helperText(__('Laat leeg om het logo uit de algemene instellingen te gebruiken.'))
-                ->visible(fn (Get $get) => (bool) $get('mail_show_logo')),
-            Toggle::make('mail_show_site_name')
-                ->label(__('Toon sitenaam als er geen logo is'))
-                ->helperText(__('Als er geen logo getoond wordt, wordt de sitenaam getoond in de header.'))
-                ->default(true)
-                ->visible(fn (Get $get) => ! (bool) $get('mail_show_logo')),
-            ColorPicker::make('mail_primary_color')
-                ->label(__('Primaire kleur'))
-                ->helperText(__('Wordt gebruikt voor de bovenbalk en knoppen in e-mails.'))
-                ->required(),
-            ColorPicker::make('mail_text_color')
-                ->label(__('Tekstkleur op primaire kleur'))
-                ->helperText(__('Kleur van tekst die op de primaire kleur staat (bijv. in de header of op knoppen).'))
-                ->required(),
-            ColorPicker::make('mail_background_color')
-                ->label(__('Achtergrondkleur'))
-                ->helperText(__('Achtergrondkleur rond de e-mail container.'))
-                ->required(),
-            TextInput::make('mail_footer_text')
-                ->label(__('Footer tekst'))
-                ->helperText(__('Laat leeg om automatisch "© jaar sitenaam" te gebruiken.')),
+            Tabs::make('Sites')->tabs($tabs),
 
             // De webhook-URL stond nergens in het beheer en was alleen te
             // vinden door in de routes te kijken. Dat leidde tot een verkeerd
@@ -112,17 +131,7 @@ class EmailSettingsPage extends Page implements HasSchemas
 
     public function submit(): void
     {
-        $formData = $this->form->getState();
-
-        foreach (Sites::getSites() as $site) {
-            Customsetting::set('mail_show_logo', ! empty($formData['mail_show_logo']) ? 1 : 0, $site['id']);
-            Customsetting::set('mail_logo', $formData['mail_logo'] ?? '', $site['id']);
-            Customsetting::set('mail_show_site_name', ! empty($formData['mail_show_site_name']) ? 1 : 0, $site['id']);
-            Customsetting::set('mail_primary_color', $formData['mail_primary_color'], $site['id']);
-            Customsetting::set('mail_text_color', $formData['mail_text_color'], $site['id']);
-            Customsetting::set('mail_background_color', $formData['mail_background_color'], $site['id']);
-            Customsetting::set('mail_footer_text', $formData['mail_footer_text'] ?? '', $site['id']);
-        }
+        static::store($this->form->getState());
 
         Notification::make()
             ->title(__('E-mail instellingen opgeslagen'))
@@ -130,5 +139,24 @@ class EmailSettingsPage extends Page implements HasSchemas
             ->send();
 
         redirect(EmailSettingsPage::getUrl());
+    }
+
+    /**
+     * Schrijft de e-mailinstellingen per site weg. De sleutels in $data dragen
+     * het suffix `_{siteId}`.
+     */
+    public static function store(array $data): void
+    {
+        foreach (Sites::getSites() as $site) {
+            $id = $site['id'];
+
+            Customsetting::set('mail_show_logo', ! empty($data["mail_show_logo_{$id}"]) ? 1 : 0, $id);
+            Customsetting::set('mail_logo', $data["mail_logo_{$id}"] ?? '', $id);
+            Customsetting::set('mail_show_site_name', ! empty($data["mail_show_site_name_{$id}"]) ? 1 : 0, $id);
+            Customsetting::set('mail_primary_color', $data["mail_primary_color_{$id}"] ?? '', $id);
+            Customsetting::set('mail_text_color', $data["mail_text_color_{$id}"] ?? '', $id);
+            Customsetting::set('mail_background_color', $data["mail_background_color_{$id}"] ?? '', $id);
+            Customsetting::set('mail_footer_text', $data["mail_footer_text_{$id}"] ?? '', $id);
+        }
     }
 }

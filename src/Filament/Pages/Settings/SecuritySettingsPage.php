@@ -88,6 +88,10 @@ class SecuritySettingsPage extends Page implements HasSchemas
     {
         return $schema
             ->schema([
+                Section::make(__('Geldt voor alle sites'))
+                    ->description(__('Deze beveiligingsinstellingen gelden voor de hele installatie en dus voor alle sites tegelijk.'))
+                    ->schema([])
+                    ->compact(),
                 Section::make(__('Toegang tot het CMS op IP-adres'))
                     ->description(__('Laat je dit leeg, dan is het CMS vanaf elk adres bereikbaar. Staat er één of meer adressen in, dan kan er alleen nog vanaf die adressen ingelogd en gewerkt worden; elk ander adres krijgt een foutmelding, ook op de inlogpagina.'))
                     ->schema([

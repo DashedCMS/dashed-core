@@ -13,16 +13,16 @@ class TelegramChannel
     private const API_BASE = 'https://api.telegram.org';
     private const TIMEOUT_SECONDS = 5;
 
-    public function isConfigured(): bool
+    public function isConfigured(?string $siteId = null): bool
     {
-        return (bool) Customsetting::get('telegram_enabled')
-            && (bool) Customsetting::get('telegram_bot_token')
-            && (bool) Customsetting::get('telegram_chat_id');
+        return (bool) Customsetting::get('telegram_enabled', $siteId)
+            && (bool) Customsetting::get('telegram_bot_token', $siteId)
+            && (bool) Customsetting::get('telegram_chat_id', $siteId);
     }
 
-    public function send(TelegramSummary $summary): void
+    public function send(TelegramSummary $summary, ?string $siteId = null): void
     {
-        $this->sendRaw($summary->toMarkdown());
+        $this->sendRaw($summary->toMarkdown(), $siteId);
     }
 
     /**
@@ -30,14 +30,14 @@ class TelegramChannel
      * automatisch op het 4096-char limiet (op lege regels indien
      * mogelijk) zodat lange gecombineerde berichten niet verloren gaan.
      */
-    public function sendRaw(string $markdown): void
+    public function sendRaw(string $markdown, ?string $siteId = null): void
     {
-        if (! $this->isConfigured()) {
+        if (! $this->isConfigured($siteId)) {
             return;
         }
 
-        $token = (string) Customsetting::get('telegram_bot_token');
-        $chatId = (string) Customsetting::get('telegram_chat_id');
+        $token = (string) Customsetting::get('telegram_bot_token', $siteId);
+        $chatId = (string) Customsetting::get('telegram_chat_id', $siteId);
 
         foreach ($this->chunkForTelegram($markdown) as $chunk) {
             $response = Http::timeout(self::TIMEOUT_SECONDS)

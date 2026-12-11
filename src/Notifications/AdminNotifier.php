@@ -106,18 +106,30 @@ class AdminNotifier
         return ! empty($mailable->to) || ! empty($mailable->cc) || ! empty($mailable->bcc);
     }
 
+    /**
+     * De site van de bestelling bij de mail, als die er is; anders de actieve site.
+     */
+    private function siteIdFor(Mailable $mailable): ?string
+    {
+        $order = $mailable->order ?? null;
+
+        return is_object($order) && ! empty($order->site_id) ? (string) $order->site_id : null;
+    }
+
     private function sendTelegram(Mailable $mailable): void
     {
         if (! $mailable instanceof SendsToTelegram) {
             return;
         }
 
-        if (! $this->telegram->isConfigured()) {
+        $siteId = $this->siteIdFor($mailable);
+
+        if (! $this->telegram->isConfigured($siteId)) {
             return;
         }
 
         try {
-            $this->telegram->send($mailable->telegramSummary());
+            $this->telegram->send($mailable->telegramSummary(), $siteId);
         } catch (Throwable $e) {
             Log::warning('AdminNotifier telegram send failed', [
                 'mailable' => $mailable::class,

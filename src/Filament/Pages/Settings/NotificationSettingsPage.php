@@ -12,7 +12,9 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Contracts\HasSchemas;
 use Dashed\DashedCore\Models\Customsetting;
 use Dashed\DashedCore\Traits\HasSettingsPermission;
@@ -39,16 +41,19 @@ class NotificationSettingsPage extends Page implements HasSchemas
 
     public function mount(): void
     {
-        $values = [
-            'telegram_enabled' => (bool) Customsetting::get('telegram_enabled'),
-            'telegram_bot_token' => Customsetting::get('telegram_bot_token'),
-            'telegram_chat_id' => Customsetting::get('telegram_chat_id'),
-        ];
+        $values = [];
 
-        foreach ($this->resolveSummaryContributors() as $key => $class) {
-            $values[$this->summaryFieldKey($key)] = (string) (
-                Customsetting::get("summary_default_{$key}") ?: $class::defaultFrequency()
-            );
+        foreach (Sites::getSites() as $site) {
+            $id = $site['id'];
+            $values["telegram_enabled_{$id}"] = (bool) Customsetting::get('telegram_enabled', $id);
+            $values["telegram_bot_token_{$id}"] = Customsetting::get('telegram_bot_token', $id);
+            $values["telegram_chat_id_{$id}"] = Customsetting::get('telegram_chat_id', $id);
+
+            foreach ($this->resolveSummaryContributors() as $key => $class) {
+                $values[$this->summaryFieldKey($key, $id)] = (string) (
+                    Customsetting::get("summary_default_{$key}", $id) ?: $class::defaultFrequency()
+                );
+            }
         }
 
         $this->form->fill($values);
@@ -56,67 +61,61 @@ class NotificationSettingsPage extends Page implements HasSchemas
 
     public function form(Schema $schema): Schema
     {
-        $sections = [
-            Section::make(__('Telegram'))
-                ->description(__('Stuur admin-notificaties (nieuwe orders, formulier inzendingen, lage voorraad, etc.) als beknopte berichten naar een Telegram chat. Mail blijft altijd verstuurd worden, Telegram is een aanvullend kanaal.'))
-                ->schema([
-                    Toggle::make('telegram_enabled')
-                        ->label(__('Telegram kanaal actief'))
-                        ->helperText(__('Zet uit om alle Telegram berichten te pauzeren zonder de instellingen te wissen.')),
-                    TextInput::make('telegram_bot_token')
-                        ->label(__('Bot token'))
-                        ->password()
-                        ->revealable()
-                        ->helperText(__('Maak een bot via @BotFather op Telegram en kopieer het token. Format: 123456:ABC-DEF...'))
-                        ->nullable(),
-                    TextInput::make('telegram_chat_id')
-                        ->label(__('Chat ID'))
-                        ->helperText(__('Voeg de bot toe aan een (groeps)chat. Gebruik @userinfobot of stuur /start in de groep en haal het chat_id uit de getUpdates response. Voor groepen begint het meestal met -100.'))
-                        ->nullable(),
-                ]),
-        ];
+        $tabs = [];
 
-        $summaryFields = [];
-        foreach ($this->resolveSummaryContributors() as $key => $class) {
-            $available = $class::availableFrequencies();
-            $summaryFields[] = Select::make($this->summaryFieldKey($key))
-                ->label($class::label())
-                ->options($this->summaryFrequencyOptions($available))
-                ->default($class::defaultFrequency())
-                ->required()
-                ->helperText(__(':omschrijving Wijzigingen gelden alleen voor nieuwe gebruikers, bestaande voorkeuren blijven staan.', ['omschrijving' => $class::description()]));
+        foreach (Sites::getSites() as $site) {
+            $id = $site['id'];
+
+            $sections = [
+                Section::make(__('Telegram'))
+                    ->description(__('Stuur admin-notificaties (nieuwe orders, formulier inzendingen, lage voorraad, etc.) als beknopte berichten naar een Telegram chat. Mail blijft altijd verstuurd worden, Telegram is een aanvullend kanaal.'))
+                    ->schema([
+                        Toggle::make("telegram_enabled_{$id}")
+                            ->label(__('Telegram kanaal actief'))
+                            ->helperText(__('Zet uit om alle Telegram berichten te pauzeren zonder de instellingen te wissen.')),
+                        TextInput::make("telegram_bot_token_{$id}")
+                            ->label(__('Bot token'))
+                            ->password()
+                            ->revealable()
+                            ->helperText(__('Maak een bot via @BotFather op Telegram en kopieer het token. Format: 123456:ABC-DEF...'))
+                            ->nullable(),
+                        TextInput::make("telegram_chat_id_{$id}")
+                            ->label(__('Chat ID'))
+                            ->helperText(__('Voeg de bot toe aan een (groeps)chat. Gebruik @userinfobot of stuur /start in de groep en haal het chat_id uit de getUpdates response. Voor groepen begint het meestal met -100.'))
+                            ->nullable(),
+                    ]),
+            ];
+
+            $summaryFields = [];
+            foreach ($this->resolveSummaryContributors() as $key => $class) {
+                $available = $class::availableFrequencies();
+                $summaryFields[] = Select::make($this->summaryFieldKey($key, $id))
+                    ->label($class::label())
+                    ->options($this->summaryFrequencyOptions($available))
+                    ->default($class::defaultFrequency())
+                    ->required()
+                    ->helperText(__(':omschrijving Wijzigingen gelden alleen voor nieuwe gebruikers, bestaande voorkeuren blijven staan.', ['omschrijving' => $class::description()]));
+            }
+
+            if (! empty($summaryFields)) {
+                $sections[] = Section::make(__('Samenvattings-defaults'))
+                    ->description(__('Standaardfrequenties voor nieuwe admin-gebruikers. Bestaande gebruikers zien hun eigen voorkeuren via "Mijn samenvattings".'))
+                    ->schema($summaryFields);
+            }
+
+            $tabs[] = Tab::make($id)
+                ->label(ucfirst($site['name']))
+                ->schema($sections);
         }
 
-        if (! empty($summaryFields)) {
-            $sections[] = Section::make(__('Samenvattings-defaults'))
-                ->description(__('Standaardfrequenties voor nieuwe admin-gebruikers. Bestaande gebruikers zien hun eigen voorkeuren via "Mijn samenvattings".'))
-                ->schema($summaryFields);
-        }
-
-        return $schema->schema($sections)->statePath('data');
+        return $schema->schema([
+            Tabs::make('Sites')->tabs($tabs),
+        ])->statePath('data');
     }
 
     public function submit(): void
     {
-        $formData = $this->form->getState();
-        $contributors = $this->resolveSummaryContributors();
-
-        foreach (Sites::getSites() as $site) {
-            Customsetting::set('telegram_enabled', (bool) ($formData['telegram_enabled'] ?? false), $site['id']);
-            Customsetting::set('telegram_bot_token', $formData['telegram_bot_token'] ?? null, $site['id']);
-            Customsetting::set('telegram_chat_id', $formData['telegram_chat_id'] ?? null, $site['id']);
-
-            foreach ($contributors as $key => $class) {
-                $field = $this->summaryFieldKey($key);
-                $value = (string) ($formData[$field] ?? $class::defaultFrequency());
-                $allowed = array_merge(['off'], array_values($class::availableFrequencies()));
-                if (! in_array($value, $allowed, true)) {
-                    $value = 'off';
-                }
-
-                Customsetting::set("summary_default_{$key}", $value, $site['id']);
-            }
-        }
+        static::store($this->form->getState());
 
         Notification::make()
             ->title(__('Notificatie instellingen opgeslagen'))
@@ -124,6 +123,33 @@ class NotificationSettingsPage extends Page implements HasSchemas
             ->send();
 
         redirect(self::getUrl());
+    }
+
+    /**
+     * Schrijft de notificatie-instellingen per site weg. De sleutels in $data
+     * dragen het suffix `_{siteId}`.
+     */
+    public static function store(array $formData): void
+    {
+        $contributors = (new static())->resolveSummaryContributors();
+
+        foreach (Sites::getSites() as $site) {
+            $id = $site['id'];
+
+            Customsetting::set('telegram_enabled', (bool) ($formData["telegram_enabled_{$id}"] ?? false), $id);
+            Customsetting::set('telegram_bot_token', $formData["telegram_bot_token_{$id}"] ?? null, $id);
+            Customsetting::set('telegram_chat_id', $formData["telegram_chat_id_{$id}"] ?? null, $id);
+
+            foreach ($contributors as $key => $class) {
+                $value = (string) ($formData[static::summaryFieldKey($key, $id)] ?? $class::defaultFrequency());
+                $allowed = array_merge(['off'], array_values($class::availableFrequencies()));
+                if (! in_array($value, $allowed, true)) {
+                    $value = 'off';
+                }
+
+                Customsetting::set("summary_default_{$key}", $value, $id);
+            }
+        }
     }
 
     /**
@@ -156,9 +182,9 @@ class NotificationSettingsPage extends Page implements HasSchemas
         return $map;
     }
 
-    protected function summaryFieldKey(string $contributorKey): string
+    protected static function summaryFieldKey(string $contributorKey, string $siteId): string
     {
-        return 'summary_default_' . $contributorKey;
+        return 'summary_default_' . $contributorKey . '_' . $siteId;
     }
 
     /**

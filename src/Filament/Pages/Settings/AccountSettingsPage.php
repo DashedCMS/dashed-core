@@ -104,7 +104,7 @@ class AccountSettingsPage extends Page implements HasSchemas
 
         // Eén instelling voor de hele installatie, dus buiten de site-tabs.
         $tabGroups[] = Section::make(__('MFA opnieuw bevestigen'))
-            ->description(__('Filament controleert de code bij het inloggen. Hiermee vraagt het CMS na een aantal uur opnieuw een code van iedereen met MFA, ook midden in een sessie; een sessie die via "onthoud mij" terugkomt moet altijd eerst een code invoeren.'))
+            ->description(__('Geldt voor alle sites. Filament controleert de code bij het inloggen. Hiermee vraagt het CMS na een aantal uur opnieuw een code van iedereen met MFA, ook midden in een sessie; een sessie die via "onthoud mij" terugkomt moet altijd eerst een code invoeren.'))
             ->schema([
                 TextInput::make('mfa_reverify_hours')
                     ->label(__('Na hoeveel uur opnieuw een code vragen'))
