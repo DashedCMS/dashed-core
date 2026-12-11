@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.140.0 - 2026-12-11
+
+### Added
+- Redirects en 404-logs hebben een optionele `host`: een redirect met een domein geldt alleen daar, zonder domein overal. Een slugwijziging maakt de redirect voor het domein van de taal. Migratie `add_host_to_redirects_and_not_found_pages`.
+
 ## v4.139.0 - 2026-12-11
 
 ### Fixed

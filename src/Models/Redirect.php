@@ -3,7 +3,10 @@
 namespace Dashed\DashedCore\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Dashed\DashedCore\Classes\Locales;
+use Dashed\DashedCore\Classes\SiteDomains;
+use Dashed\DashedCore\Classes\SiteLocaleDomains;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Dashed\DashedCore\Classes\Redirects\RedirectChain;
 
@@ -195,11 +198,49 @@ class Redirect extends Model
             return null;
         }
 
+        $host = self::requestHost();
+
         return self::query()
             ->whereIn('from', $candidates)
+            ->when($host !== null && Schema::hasColumn('dashed__redirects', 'host'), function ($query) use ($host) {
+                // Een redirect met een host geldt alleen daar; zonder host geldt hij overal. Die van het eigen domein gaat voor.
+                $query->where(fn ($q) => $q->whereNull('host')->orWhere('host', $host))
+                    ->orderByRaw('(host IS NULL) asc');
+            })
             ->when($exceptId, fn ($query) => $query->whereKeyNot($exceptId))
             ->orderBy('id')
             ->first();
+    }
+
+    /** De host van het verzoek; in de console (of zonder verzoek) geen host, dus geen filter. */
+    public static function requestHost(): ?string
+    {
+        if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+            return null;
+        }
+
+        return app()->bound('request') ? (strtolower((string) request()->getHost()) ?: null) : null;
+    }
+
+    /**
+     * Het domein waar de taal woont (eigen domein, anders dat van de eerste taal), of null als de site geen
+     * domeinen heeft. Een nieuwe redirect uit een slugwijziging krijgt dit domein.
+     */
+    public static function hostForLocale(?string $locale): ?string
+    {
+        if (! $locale || SiteDomains::all() === []) {
+            return null;
+        }
+
+        $domains = app(SiteLocaleDomains::class);
+        $origin = $domains->originFor($locale) ?? $domains->homeOriginFor($locale);
+
+        if ($origin === null) {
+            $first = Locales::getFirstLocale()['id'] ?? null;
+            $origin = $first ? $domains->originFor($first) : null;
+        }
+
+        return $origin ? strtolower((string) parse_url($origin, PHP_URL_HOST)) : null;
     }
 
     public function pointsToItself(): bool
@@ -212,10 +253,10 @@ class Redirect extends Model
         app()->setLocale($locale);
         $oldUrl = str(\Dashed\DashedCore\Classes\LocaleUrl::path((string) $record->getUrl()))->replace(url('/'), '')->toString();
         $newUrl = str($oldUrl)->replace($record->getTranslation('slug', $locale), $newSlug)->toString();
-        self::handleSlugChange($oldUrl, $newUrl);
+        self::handleSlugChange($oldUrl, $newUrl, self::hostForLocale($locale));
     }
 
-    public static function handleSlugChange(?string $oldSlug, ?string $newSlug)
+    public static function handleSlugChange(?string $oldSlug, ?string $newSlug, ?string $host = null)
     {
         if ($oldSlug === $newSlug) {
             return;
@@ -238,6 +279,9 @@ class Redirect extends Model
 
         if (! Redirect::where('from', $oldSlug)->where('to', $newSlug)->exists()) {
             $redirect = new Redirect();
+            if ($host !== null && Schema::hasColumn('dashed__redirects', 'host')) {
+                $redirect->host = $host;
+            }
             $redirect->from = $oldSlug;
             $redirect->to = $newSlug;
             $redirect->sort = '301';

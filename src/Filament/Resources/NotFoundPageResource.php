@@ -84,6 +84,11 @@ class NotFoundPageResource extends Resource
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with('latestOccurrence'))
             ->columns([
+                TextColumn::make('host')
+                    ->label(__('Domein'))
+                    ->placeholder('-')
+                    ->toggleable()
+                    ->searchable(),
                 TextColumn::make('link')
                     ->url(fn ($record) => url($record->link))
                     ->openUrlInNewTab()

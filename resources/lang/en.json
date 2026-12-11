@@ -1759,5 +1759,7 @@
     "Zondag": "Sunday",
     "Zonder verwijzer": "Without referrer",
     "Zo ziet de pagina eruit met wat nu in het formulier staat, ook als het nog niet is opgeslagen.": "This is how the page looks with what is in the form now, even if it has not been saved yet.",
-    "[Dashed] Webhook uitgezet: :host": "[Dashed] Webhook disabled: :host"
+    "[Dashed] Webhook uitgezet: :host": "[Dashed] Webhook disabled: :host",
+    "Leeg betekent: geldt op elk domein van de site. Vul bijvoorbeeld lovoraliving.de in om alleen daar door te sturen.": "Empty means: applies to every domain of the site. Enter lovoraliving.de, for example, to redirect only there.",
+    "Alle domeinen": "All domains"
 }

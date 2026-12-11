@@ -1759,5 +1759,7 @@
     "Zondag": "Zondag",
     "Zonder verwijzer": "Zonder verwijzer",
     "Zo ziet de pagina eruit met wat nu in het formulier staat, ook als het nog niet is opgeslagen.": "Zo ziet de pagina eruit met wat nu in het formulier staat, ook als het nog niet is opgeslagen.",
-    "[Dashed] Webhook uitgezet: :host": "[Dashed] Webhook uitgezet: :host"
+    "[Dashed] Webhook uitgezet: :host": "[Dashed] Webhook uitgezet: :host",
+    "Leeg betekent: geldt op elk domein van de site. Vul bijvoorbeeld lovoraliving.de in om alleen daar door te sturen.": "Leeg betekent: geldt op elk domein van de site. Vul bijvoorbeeld lovoraliving.de in om alleen daar door te sturen.",
+    "Alle domeinen": "Alle domeinen"
 }

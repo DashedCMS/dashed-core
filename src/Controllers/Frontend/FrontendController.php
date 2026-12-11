@@ -55,7 +55,8 @@ class FrontendController extends Controller
             request()->userAgent(),
             request()->ip(),
             Sites::getActive(),
-            app()->getLocale()
+            app()->getLocale(),
+            strtolower(request()->getHost())
         );
 
         return self::pageNotFoundView();
@@ -227,7 +228,8 @@ class FrontendController extends Controller
             request()->userAgent(),
             request()->ip(),
             Sites::getActive(),
-            app()->getLocale()
+            app()->getLocale(),
+            strtolower(request()->getHost())
         );
 
         seo()->metaData('metaTitle', static::notFoundTitle());

@@ -3,6 +3,7 @@
 namespace Dashed\DashedCore\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,19 +24,24 @@ class NotFoundPage extends Model
         return $this->hasOne(NotFoundPageOccurrence::class, 'not_found_page_id')->latestOfMany();
     }
 
-    public static function saveOccurrence($link, $statusCode, $referer, $userAgent, $ipAddress, $site, $locale): void
+    public static function saveOccurrence($link, $statusCode, $referer, $userAgent, $ipAddress, $site, $locale, ?string $host = null): void
     {
         if (request()->has('disableNotFoundLog')) {
             return;
         }
 
-        $notFoundPage = self::withTrashed()->where('link', $link)->where('site', $site)->where('locale', $locale)->first();
+        $hasHost = Schema::hasColumn('dashed__not_found_pages', 'host');
+        $host = $hasHost ? $host : null;
+
+        $notFoundPage = self::withTrashed()->where('link', $link)->where('site', $site)->where('locale', $locale)
+            ->when($hasHost, fn ($query) => $query->where('host', $host))
+            ->first();
         if (! $notFoundPage) {
             $notFoundPage = self::create([
                 'link' => $link,
                 'site' => $site,
                 'locale' => $locale,
-            ]);
+            ] + ($hasHost ? ['host' => $host] : []));
         }
 
         $notFoundPage->occurrences()->create([

@@ -35,6 +35,6 @@ class CreateRedirectFromHistoryUrlJob implements ShouldQueue
             return;
         }
 
-        Redirect::handleSlugChange($urlHistory->previous_url, $urlHistory->url);
+        Redirect::handleSlugChange($urlHistory->previous_url, $urlHistory->url, Redirect::hostForLocale($urlHistory->locale));
     }
 }

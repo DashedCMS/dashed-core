@@ -49,6 +49,11 @@ class RedirectResource extends Resource
                     Section::make(__('content'))->columnSpanFull()
                         ->schema(
                             array_merge([
+                                Forms\Components\TextInput::make('host')
+                                    ->label(__('Domein'))
+                                    ->helperText(__('Leeg betekent: geldt op elk domein van de site. Vul bijvoorbeeld lovoraliving.de in om alleen daar door te sturen.'))
+                                    ->nullable()
+                                    ->dehydrateStateUsing(fn ($state) => filled($state) ? strtolower(trim((string) $state)) : null),
                                 Forms\Components\TextInput::make('from')
                                     ->required()
                                     ->label(__('Vanaf welke URL moet er een redirect komen?'))
@@ -104,6 +109,11 @@ class RedirectResource extends Resource
                 TextColumn::make('id')
                     ->label(__('ID'))
                     ->sortable(),
+                TextColumn::make('host')
+                    ->label(__('Domein'))
+                    ->placeholder(__('Alle domeinen'))
+                    ->toggleable()
+                    ->searchable(),
                 TextColumn::make('from')
                     ->url(fn ($record) => url($record->from))
                     ->openUrlInNewTab()
