@@ -53,7 +53,9 @@ class Helper
         }
 
         if (! $url) {
-            $url = '/'.$locale;
+            // Een taal met een eigen domein heeft geen prefix: de homepage van
+            // dat domein. Anders blijft het de homepage met pad-prefix.
+            $url = LocaleUrl::stripPrefix('/'.$locale, $locale);
         }
 
         return $url;

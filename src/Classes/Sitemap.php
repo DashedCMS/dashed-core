@@ -28,6 +28,15 @@ class Sitemap
      */
     public static function create()
     {
+        // Met domeinen (dashed__site_domains) is er een sitemap per host, en
+        // dan kan een statisch bestand in public/ niet meer: de webserver
+        // zou het aan elk domein tonen.
+        if (SiteDomains::all() !== []) {
+            static::createPerHost();
+
+            return;
+        }
+
         // build() switches the app locale per URL, so the unprefixed (default)
         // locale is read from the localization config, not from app()->getLocale().
         $defaultLocale = app('laravellocalization')->getDefaultLocale();
@@ -50,6 +59,103 @@ class Sitemap
         }
 
         $index->writeToFile(public_path('sitemap.xml'));
+    }
+
+
+    /**
+     * Een sitemap-set per host, in storage/app/sitemaps/{host}/ en uitgeserveerd
+     * door SitemapController. Een host met een vaste taal krijgt alleen die
+     * taal als <loc> (een sitemap hoort alleen URL's van zijn eigen host te
+     * bevatten); de andere talen staan als hreflang-alternate in elke <url>.
+     * Hosts zonder rij (het standaarddomein van APP_URL) krijgen de set van
+     * de standaardsite.
+     */
+    public static function createPerHost(): void
+    {
+        $scopes = [];
+        foreach (SiteDomains::all() as $row) {
+            $scopes[$row['host']] = $row;
+        }
+
+        $appHost = SiteDomains::normalizeHost((string) config('app.url'));
+        if ($appHost !== '' && ! isset($scopes[$appHost])) {
+            $scopes[$appHost] = ['host' => $appHost, 'site_id' => null, 'locale' => null];
+        }
+
+        foreach ($scopes as $scope) {
+            static::createForScope($scope);
+        }
+
+        foreach (['sitemap.xml', ...array_map('basename', glob(public_path('sitemap-*.xml')) ?: [])] as $file) {
+            @unlink(public_path($file));
+        }
+    }
+
+    protected static function createForScope(array $scope): void
+    {
+        $context = app(SiteContext::class);
+        $before = [$context->attempted, $context->siteId, $context->locale, $context->host];
+
+        $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
+        $origin = $scheme . '://' . $scope['host'];
+
+        $context->attempted = true;
+        $context->siteId = $scope['site_id'];
+        $context->locale = $scope['locale'];
+        $context->host = $scope['host'];
+
+        \Illuminate\Support\Facades\URL::forceRootUrl($origin);
+
+        try {
+            $siteLocales = array_column(static::siteLocales(), 'id');
+            $defaultLocale = app('laravellocalization')->getDefaultLocale();
+            $built = static::build();
+
+            if ($scope['locale']) {
+                $only = \Spatie\Sitemap\Sitemap::create();
+                foreach ($built->getTags() as $tag) {
+                    if (! $tag instanceof Url || ! (str_starts_with($tag->url, $origin . '/') || $tag->url === $origin)) {
+                        continue;
+                    }
+
+                    // Een andere taal zonder eigen domein staat met prefix op
+                    // deze host (/nl/...); die hoort in de sitemap van die taal.
+                    $first = explode('/', trim((string) parse_url($tag->url, PHP_URL_PATH), '/'))[0];
+                    if ($first !== $scope['locale'] && in_array($first, $siteLocales, true)) {
+                        continue;
+                    }
+
+                    $only->add($tag);
+                }
+                $perLocale = $only->getTags() === [] ? [] : [$scope['locale'] => $only];
+            } else {
+                $perLocale = static::splitPerLocale($built, $siteLocales, $defaultLocale);
+            }
+
+            $dir = static::hostDirectory($scope['host']);
+            @mkdir($dir, 0775, true);
+            foreach (glob($dir . '/*.xml') ?: [] as $old) {
+                @unlink($old);
+            }
+
+            $index = SitemapIndex::create();
+            foreach ($perLocale as $locale => $localeSitemap) {
+                foreach (static::chunk($localeSitemap) as $number => $chunk) {
+                    $fileName = static::fileName($locale, $number);
+                    $chunk->writeToFile($dir . '/' . $fileName);
+                    $index->add($origin . '/' . $fileName);
+                }
+            }
+            $index->writeToFile($dir . '/sitemap.xml');
+        } finally {
+            \Illuminate\Support\Facades\URL::forceRootUrl(null);
+            [$context->attempted, $context->siteId, $context->locale, $context->host] = $before;
+        }
+    }
+
+    public static function hostDirectory(string $host): string
+    {
+        return storage_path('app/sitemaps/' . preg_replace('/[^a-z0-9.\-]/', '_', strtolower($host)));
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Dashed\DashedCore\Middleware;
 
 use Illuminate\Http\Request;
 use Dashed\DashedCore\Classes\Sites;
+use Dashed\DashedCore\Classes\SiteDomains;
 use Illuminate\Http\Middleware\TrustHosts;
 use Dashed\DashedCore\Models\Customsetting;
 use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
@@ -76,6 +77,10 @@ class TrustedHosts extends TrustHosts
         foreach (Sites::getSites() as $site) {
             // Vóór de eerste migratie bestaat de instellingentabel nog niet.
             $values[] = rescue(fn () => Customsetting::get('site_url', $site['id']), null, false);
+        }
+
+        foreach (SiteDomains::hosts() as $domainHost) {
+            $values[] = $domainHost;
         }
 
         foreach ((array) config('dashed-core.trusted_hosts.extra', []) as $extra) {

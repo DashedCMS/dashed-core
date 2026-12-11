@@ -267,6 +267,23 @@ class SecurityCheck
                 : trim(($httpOnly ? '' : __('http_only staat uit: JavaScript kan de sessiecookie lezen.') . ' ') . (in_array($sameSite, ['lax', 'strict'], true) ? '' : __('same_site is :same_site; lax of strict houdt het cookie weg uit verzoeken van andere sites.', ['same_site' => $sameSite ?: 'leeg'])))
         );
 
+        // Alleen zodra er eigen domeinen zijn ingesteld: een sessiecookie met
+        // een vast domein (SESSION_DOMAIN) wordt gedeeld tussen subdomeinen
+        // en hoort niet bij sites met elk een eigen domein. Zonder waarde is
+        // het cookie per host, en dat is wat winkelwagen en inlog nodig hebben.
+        $domainHosts = \Dashed\DashedCore\Classes\SiteDomains::hosts();
+        if ($domainHosts !== []) {
+            $sessionDomain = (string) config('session.domain');
+            $items[] = self::item(
+                'site_domains',
+                __('Eigen domeinen'),
+                $sessionDomain === '' ? self::OK : self::WARNING,
+                $sessionDomain === ''
+                    ? __(':aantal domeinen, sessiecookie per host.', ['aantal' => count($domainHosts)])
+                    : __('SESSION_DOMAIN staat op :domein. Laat hem leeg, anders delen de domeinen een sessiecookie of werkt inloggen niet op het andere domein.', ['domein' => $sessionDomain])
+            );
+        }
+
         $secrets = ProjectScan::secretsInConfig(config_path());
         $items[] = self::item(
             'config_secrets',

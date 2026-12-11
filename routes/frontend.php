@@ -132,6 +132,11 @@ Route::get('/robots.txt', \Dashed\DashedCore\Controllers\Frontend\RobotsTxtContr
     ->name('dashed.frontend.robots');
 
 // Overzicht van de site voor AI-systemen, per site aan te zetten; zie LlmsTxt.
+Route::get('/sitemap.xml', \Dashed\DashedCore\Controllers\Frontend\SitemapController::class)->name('dashed.frontend.sitemap');
+Route::get('/{file}.xml', \Dashed\DashedCore\Controllers\Frontend\SitemapController::class)
+    ->where('file', 'sitemap-[A-Za-z]{2,3}(-[0-9]+)?')
+    ->name('dashed.frontend.sitemap-part');
+
 Route::get('/llms.txt', \Dashed\DashedCore\Controllers\Frontend\LlmsTxtController::class)
     ->name('dashed.frontend.llms-txt');
 

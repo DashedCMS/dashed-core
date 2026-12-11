@@ -19,6 +19,35 @@ class LocaleSessionRedirect
     {
         $params = explode('/', $request->path());
         $locale = session('locale', false);
+        $localization = app('laravellocalization');
+
+        // Een domein dat een taal vastlegt: die taal geldt, ongeacht wat de
+        // sessie onthield, en een andere taal met een eigen domein gaat
+        // permanent naar dat domein.
+        $fixed = method_exists($localization, 'localeFixedByHost') ? $localization->localeFixedByHost() : null;
+        if ($fixed) {
+            if (\count($params) > 0 && $localization->checkLocaleInSupportedLocales($params[0]) && $params[0] !== $fixed) {
+                $origin = $localization->originForLocale($params[0]);
+                if ($origin !== null) {
+                    return redirect()->to($localization->getLocalizedURL($params[0], $request->fullUrl()), 301);
+                }
+
+                // Een taal zonder eigen domein blijft met prefix op dit domein.
+                session(['locale' => $params[0]]);
+                Locales::setLocale($params[0]);
+
+                return $next($request);
+            }
+
+            session(['locale' => $fixed]);
+            Locales::setLocale($fixed);
+
+            if (\count($params) > 0 && $params[0] === $fixed) {
+                return redirect()->to($localization->getNonLocalizedURL(), 301);
+            }
+
+            return $next($request);
+        }
 
         if (\count($params) > 0 && app('laravellocalization')->checkLocaleInSupportedLocales($params[0])) {
             session(['locale' => $params[0]]);

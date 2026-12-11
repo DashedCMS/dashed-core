@@ -445,13 +445,19 @@ trait IsVisitable
             $url = $this->getTranslation('slug', $activeLocale);
         }
 
-        if (! str($url)->startsWith('/')) {
+        // Een ouder op een ander domein geeft een absolute URL terug (zie LocaleUrl).
+        $absolute = str($url)->startsWith('http');
+        if (! $absolute && ! str($url)->startsWith('/')) {
             $url = '/' . $url;
         }
         // Prefix only counts as a whole segment: "/demnaechst" is not a German URL yet.
-        if ($activeLocale != Locales::getFirstLocale()['id'] && $url !== "/{$activeLocale}" && ! str($url)->startsWith("/{$activeLocale}/")) {
+        // De taal van het domein heeft geen prefix, ook als dat niet de eerste taal is.
+        if (! $absolute && $activeLocale != \Dashed\DashedCore\Classes\LocaleUrl::unprefixedLocale() && $url !== "/{$activeLocale}" && ! str($url)->startsWith("/{$activeLocale}/")) {
             $url = '/' . $activeLocale . $url;
         }
+
+        // Een taal met een eigen domein heeft geen prefix in het pad.
+        $url = \Dashed\DashedCore\Classes\LocaleUrl::stripPrefix($url, $activeLocale);
 
         return $native ? $url : url($url);
     }

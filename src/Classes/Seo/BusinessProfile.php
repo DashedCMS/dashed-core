@@ -3,6 +3,8 @@
 namespace Dashed\DashedCore\Classes\Seo;
 
 use Dashed\DashedCore\Classes\Sites;
+use Dashed\DashedCore\Classes\SiteContext;
+use Dashed\DashedCore\Classes\SiteDomains;
 use Dashed\DashedCore\Models\Review;
 use Illuminate\Support\Facades\Cache;
 use Dashed\DashedCore\Classes\Locales;
@@ -80,9 +82,16 @@ class BusinessProfile
         return Cache::remember(static::cacheKey($siteId, $locale), now()->addDay(), fn () => static::build($siteId, $locale, withOverrides: true));
     }
 
-    public static function cacheKey(string $siteId, string $locale): string
+    public static function cacheKey(string $siteId, string $locale, ?string $host = null): string
     {
-        return "seo:business-profile:{$siteId}:{$locale}:v1";
+        // Met eigen domeinen staan de URL's in het profiel op het domein van
+        // het verzoek, dus de host hoort in de sleutel. Zonder host (geen
+        // domeinen ingesteld) blijft de sleutel zoals hij was.
+        $host ??= app(SiteContext::class)->ensureResolved()->host;
+
+        return ($host !== null && $host !== '')
+            ? "seo:business-profile:{$siteId}:{$locale}:" . sha1($host) . ":v1"
+            : "seo:business-profile:{$siteId}:{$locale}:v1";
     }
 
     /**
@@ -97,7 +106,11 @@ class BusinessProfile
     {
         foreach (Sites::getSites() as $site) {
             foreach (array_keys(Locales::getLocalesArray()) as $locale) {
-                Cache::forget(static::cacheKey($site['id'], (string) $locale));
+                Cache::forget(static::cacheKey($site['id'], (string) $locale, ''));
+
+                foreach (SiteDomains::hosts() as $host) {
+                    Cache::forget(static::cacheKey($site['id'], (string) $locale, $host));
+                }
             }
 
             CacheInvalidator::flushSite($site['id']);

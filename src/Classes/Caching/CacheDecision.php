@@ -4,6 +4,7 @@ namespace Dashed\DashedCore\Classes\Caching;
 
 use Illuminate\Http\Request;
 use Dashed\DashedCore\Classes\Sites;
+use Dashed\DashedCore\Classes\SiteContext;
 use Illuminate\Support\Facades\Vite;
 use Dashed\DashedCore\Classes\CacheProfile;
 
@@ -44,9 +45,15 @@ class CacheDecision
      * nieuwe sleutels, dus die HTML wordt simpelweg niet meer gevonden en
      * handmatig legen na een deploy is niet meer nodig.
      */
-    public static function cacheKeyFor(string $siteId, string $locale, string $path): string
+    public static function cacheKeyFor(string $siteId, string $locale, string $path, ?string $host = null): string
     {
-        return 'response:' . $siteId . ':' . $locale . ':' . self::assetsFingerprint() . ':' . sha1($path);
+        // De host zit erin zodra de site per domein draait: de HTML bevat
+        // absolute URL's (canonical, hreflang, og:url) van het domein
+        // waarop hij werd opgevraagd, en hoort niet op een ander domein
+        // terecht te komen, ook niet bij dezelfde site en taal (alias).
+        $hostPart = $host ? sha1($host) . ':' : '';
+
+        return 'response:' . $siteId . ':' . $locale . ':' . $hostPart . self::assetsFingerprint() . ':' . sha1($path);
     }
 
     /**
@@ -63,7 +70,7 @@ class CacheDecision
         $siteId = Sites::getActive();
         $profile = CacheProfile::forSite($siteId);
         $locale = app()->getLocale();
-        $key = self::cacheKeyFor($siteId, $locale, $request->getPathInfo());
+        $key = self::cacheKeyFor($siteId, $locale, $request->getPathInfo(), app(SiteContext::class)->host);
         $tags = ['response', 'response:site:' . $siteId];
         $deny = fn (string $why) => new self(false, $key, 0, $tags, $why);
 

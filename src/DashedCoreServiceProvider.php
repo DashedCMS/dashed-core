@@ -143,6 +143,7 @@ class DashedCoreServiceProvider extends PackageServiceProvider
         // instance when calling cms()->registerSetting().
         $this->app->singleton(\Dashed\DashedCore\Settings\SettingsRegistry::class);
         $this->app->scoped(\Dashed\DashedCore\SeoManager::class);
+        $this->app->scoped(\Dashed\DashedCore\Classes\SiteContext::class);
 
         // Same pattern for the webhook event-id resolver: payment-gateway
         // providers register their extractors in bootingPackage(), so the
@@ -186,6 +187,12 @@ class DashedCoreServiceProvider extends PackageServiceProvider
     {
         // Errors to Flare on every site, also without Flare::handles() in the site's bootstrap/app.php.
         \Dashed\DashedCore\Classes\FlareReporting::register($this->app);
+
+        // Een taal met een eigen domein heeft geen prefix in het pad. De
+        // resolver is lui, dus registreren in de register-fase is veilig.
+        if (method_exists(\Dashed\LaravelLocalization\LaravelLocalization::class, 'resolveLocaleDomainsUsing')) {
+            \Dashed\LaravelLocalization\LaravelLocalization::resolveLocaleDomainsUsing(new \Dashed\DashedCore\Classes\SiteLocaleDomains());
+        }
 
         // Eigen file-store voor de pagina's van de responsecache als de standaardstore geen tags kent.
         \Dashed\DashedCore\Classes\Caching\ResponseCacheStore::registerStore();
@@ -262,6 +269,9 @@ class DashedCoreServiceProvider extends PackageServiceProvider
         // verzoek afleidt. Zie de klasse zelf voor het waarom.
         $kernel = $this->app->make(\Illuminate\Contracts\Http\Kernel::class);
         if (method_exists($kernel, 'prependMiddleware')) {
+            // Eerst de host-naar-site-koppeling vooraan zetten en daarna
+            // TrustedHosts: die komt dan er nog voor te staan.
+            $kernel->prependMiddleware(\Dashed\DashedCore\Middleware\ResolveSiteFromHost::class);
             $kernel->prependMiddleware(\Dashed\DashedCore\Middleware\TrustedHosts::class);
         }
 
@@ -2439,6 +2449,7 @@ MARKDOWN,
         cms()->registerSettingsPage(GeneralSettingsPage::class, 'Algemeen', 'cog', 'Algemene informatie van de website');
         cms()->registerSettingsPage(AccountSettingsPage::class, 'Account', 'user', 'Account instellingen van de website');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\AbTestSettingsPage::class, 'A/B-tests', 'beaker', 'Varianten van blokken tegen elkaar testen');
+        cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\DomainsSettingsPage::class, 'Domeinen', 'globe-alt', 'Welk domein bij welke site en taal hoort');
         cms()->registerSettingsPage(SecuritySettingsPage::class, 'Beveiliging', 'shield-check', 'IP-beperking, automatisch uitloggen, beveiligingsmeldingen en verzoeklimieten');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\SecurityCheckPage::class, 'Beveiligingscheck', 'shield-exclamation', 'Wat er aan beveiliging aan of uit staat op deze installatie');
         cms()->registerSettingsPage(\Dashed\DashedCore\Filament\Pages\Settings\SystemStatusPage::class, 'Systeemstatus', 'heart', 'Scheduler, wachtrij, migraties en productie-instellingen');

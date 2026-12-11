@@ -34,7 +34,10 @@ class RobotsTxtBuilder
         }
 
         $lines[] = '';
-        $lines[] = 'Sitemap: ' . rtrim((string) config('app.url'), '/') . '/sitemap.xml';
+        $root = \Dashed\DashedCore\Classes\SiteDomains::all() !== []
+            ? \Dashed\DashedCore\Classes\Sites::rootUrl()
+            : rtrim((string) config('app.url'), '/');
+        $lines[] = 'Sitemap: ' . $root . '/sitemap.xml';
 
         return implode("\n", $lines) . "\n";
     }
