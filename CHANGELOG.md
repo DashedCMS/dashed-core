@@ -2,6 +2,11 @@
 
 All notable changes to `Dashed core` will be documented in this file.
 
+## v4.138.0 - 2026-12-11
+
+### Changed
+- Een taal zonder eigen domein (Engels bij Lovora) woont op het domein van de eerste taal. Een `/en/pad` op het domein van een andere taal gaat met een 301 naar dat domein, `getUrl()` geeft daar een absolute URL op het thuisdomein (hreflang, taalwissel), en de sitemap van het thuisdomein krijgt een eigen bestand voor die taal.
+
 ## v4.137.0 - 2026-12-11
 
 ### Added

@@ -122,12 +122,16 @@ class Sitemap
                     // deze host (/nl/...); die hoort in de sitemap van die taal.
                     $first = explode('/', trim((string) parse_url($tag->url, PHP_URL_PATH), '/'))[0];
                     if ($first !== $scope['locale'] && in_array($first, $siteLocales, true)) {
-                        continue;
+                        // Een taal zonder eigen domein woont op het domein van de eerste taal en staat daar met prefix.
+                        $home = app(\Dashed\DashedCore\Classes\SiteLocaleDomains::class)->homeOriginFor($first);
+                        if ($home === null || SiteDomains::normalizeHost($home) !== $scope['host']) {
+                            continue;
+                        }
                     }
 
                     $only->add($tag);
                 }
-                $perLocale = $only->getTags() === [] ? [] : [$scope['locale'] => $only];
+                $perLocale = static::splitPerLocale($only, $siteLocales, $scope['locale']);
             } else {
                 $perLocale = static::splitPerLocale($built, $siteLocales, $defaultLocale);
             }

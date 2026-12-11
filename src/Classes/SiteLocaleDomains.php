@@ -38,6 +38,23 @@ class SiteLocaleDomains implements LocaleDomainResolver
         return $this->scheme($siteId) . '://' . $row['host'];
     }
 
+    /**
+     * Het domein waar een taal woont die geen eigen domein heeft: dat van de
+     * eerste taal van de site (bij Lovora lovora.nl voor het Engels). Alleen
+     * als die taal zelf een domein heeft; zonder rij blijft een taal met
+     * prefix op elk domein werken, zoals voor domeinen bestonden.
+     */
+    public function homeOriginFor(string $locale): ?string
+    {
+        if ($this->originFor($locale) !== null) {
+            return null;
+        }
+
+        $first = Locales::getFirstLocale()['id'] ?? null;
+
+        return $first && $first !== $locale ? $this->originFor($first) : null;
+    }
+
     protected function scheme(string $siteId): string
     {
         $request = app()->bound('request') ? app('request') : null;

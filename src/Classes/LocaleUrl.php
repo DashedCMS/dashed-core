@@ -39,10 +39,17 @@ class LocaleUrl
             return $url;
         }
 
-        $origin = app(SiteLocaleDomains::class)->originFor($locale);
+        $domains = app(SiteLocaleDomains::class);
+        $origin = $domains->originFor($locale);
 
         if ($origin === null) {
-            return $url;
+            // Een taal zonder eigen domein woont met prefix op het domein van de eerste taal.
+            $home = $domains->homeOriginFor($locale);
+            $current = app(SiteContext::class)->ensureResolved()->host;
+
+            return ($home !== null && $current && SiteDomains::normalizeHost($home) !== $current)
+                ? rtrim($home, '/') . $url
+                : $url;
         }
 
         $stripped = preg_replace('#^/' . preg_quote($locale, '#') . '(?=/|$)#', '', $url);
